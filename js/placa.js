@@ -15,6 +15,15 @@ const LETRAS_PLACA = {
   gutcruncher: ['Gutcruncher', 'gutcruncher'],
   gutcruncher_cursiva: ['Gutcruncher cursiva', 'gutcruncher-cursiva'],
   rebuffed: ['Rebuffed', 'rebuffed'],
+  // medievales y clásicas (Google Fonts, licencia libre OFL)
+  gotica: ['Gótica (UnifrakturMaguntia)', 'unifraktur'],
+  pirata: ['Gótica limpia (Pirata One)', 'pirata-one'],
+  medieval: ['Medieval (MedievalSharp)', 'medievalsharp'],
+  uncial: ['Celta (Uncial Antiqua)', 'uncial-antiqua'],
+  almendra: ['Caligrafía (Almendra)', 'almendra'],
+  cinzel: ['Romana (Cinzel)', 'cinzel'],
+  cinzel_deco: ['Romana decorada (Cinzel Decorative)', 'cinzel-decorativa'],
+  im_fell: ['Imprenta antigua (IM Fell English)', 'im-fell'],
 };
 
 // Carga un archivo .js con una etiqueta <script> (así funciona también abriendo el index.html con doble clic)
@@ -139,14 +148,20 @@ function textoPlano(c, texto, alto, letra, anchoMax) {
     grupos.push(grupo);
     avance += glifo.ha * escala;
   }
-  // Letra a letra: un contorno que está dentro de un número impar de contornos es un agujero;
-  // si no, es parte llena. Así da igual hacia dónde giren los contornos en cada fuente
-  // (en .ttf y en .otf van al revés). La librería solo rellena los que giran a la izquierda.
+  // Letra a letra: el contorno más grande es seguro parte llena, y marca hacia dónde giran
+  // las partes llenas en esta fuente (en .ttf y en .otf van al revés); los que giran al
+  // contrario son agujeros, pero solo si de verdad están dentro de una parte llena (en
+  // algunas fuentes un acento suelto viene girado al revés). Los trazos montados unos sobre
+  // otros se suman. La librería solo rellena los que giran a la izquierda.
   const contornos = [];
   for (const grupo of grupos) {
+    if (!grupo.length) continue;
+    const mayor = grupo.reduce((a, b) => Math.abs(THREE.ShapeUtils.area(b)) > Math.abs(THREE.ShapeUtils.area(a)) ? b : a);
+    const llenoHorario = THREE.ShapeUtils.isClockWise(mayor);
+    const llenos = grupo.filter(p => THREE.ShapeUtils.isClockWise(p) === llenoHorario);
     for (const p of grupo) {
-      const dentro = grupo.filter(q => q !== p && dentroDe(p[0], q)).length;
-      const lleno = dentro % 2 === 0, izquierda = !THREE.ShapeUtils.isClockWise(p);
+      const lleno = llenos.includes(p) || !llenos.some(q => dentroDe(p[0], q));
+      const izquierda = !THREE.ShapeUtils.isClockWise(p);
       const q = p.map(v => [v.x, v.y]);
       contornos.push(lleno === izquierda ? q : q.reverse());
     }
