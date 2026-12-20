@@ -1,0 +1,233 @@
+// =====================================================================
+//  Base del generador: medidas, herramientas comunes, formas básicas
+//  y el montaje final. Los suelos y los elementos están en otros archivos
+//  (suelo.js, naturaleza.js, objetos.js, desnivel.js).
+// =====================================================================
+
+// Tipos que nunca se suben a un desnivel (son grandes o forman el propio desnivel)
+const FIJOS = new Set(['pared', 'lava', 'escalon', 'peana']);
+
+function crearContexto(op, wasm) {
+  const { Manifold: M, CrossSection: CS } = wasm;
+  nuevaSemilla(op.semilla * 7919 + 13);
+  const c = { op, M, CS, Mesh: wasm.Mesh };
+  c.semR = op.semilla * 31;                      // semilla para el ruido
+  c.Rb = op.tamano / 2;                          // radio de abajo
+  c.Rt = c.Rb - 1.5;                             // radio de arriba
+  [c.imD, c.imG] = op.iman && !op.tapa ? op.iman.split('x').map(Number) : [0, 0];
+  c.H = Math.max(3, c.imG + 1.5);                // alto del cuerpo de la peana
+  c.E = 0.3;                                     // cuánto se hunde cada cosa para quedar soldada
+  c.S = 0.55;                                    // alto medio del suelo (losas) sobre la peana
+  c.k = c.Rt / 14.5;                             // escala respecto a una peana de 32 mm
+  c.ks = Math.sqrt(c.k);                         // escala para rocas, cristales y cosas naturales
+  // Objetos con tamaño real (barriles, cajas, ladrillos...): cuántos mm mide 1 metro.
+  // Una figura de 32 mm representa a alguien de 1,80 m → 1 m ≈ 17,8 mm
+  c.mm = op.escala / 1.8;
+  c.fino = op.detalle === 'alto' ? 0.28 : 0.45;
+  // con textura hacen falta triángulos más pequeños para que el relieve se note
+  c.finoTex = op.textura === 'lisa' ? c.fino : (op.detalle === 'alto' ? 0.15 : 0.22);
+  c.N = new Proxy(op.elementos || {}, { get: (o, k) => o[k] | 0 });   // lo que no está, vale 0
+  c.avisos = [];                                 // cosas que no han cabido, para decírselo al usuario
+  // Barriles, cajas y cofres a escala real ocupan mucho: cuántos caben sin quitarle sitio a la figura
+  c.cupo = op.tamano <= 32 ? 2 : op.tamano <= 40 ? 3 : 5;
+  c.alt = null;                                  // altura extra del terreno (desniveles)
+  c.elevarSuelo = true;
+  c.hueco = null;                                // huecos del suelo (charco, rejilla...)
+  c.fuera = [];                                  // piezas por fuera del borde (placa con nombre): no se recortan
+  c.tipoSuelo = 'suelo_' + op.suelo;
+  const { Rt, semR, finoTex } = c;
+
+  // Cada pieza se guarda con su "tipo" para poder pintarla en la vista pintada.
+  // Si hay desnivel, la pieza sube a la altura del terreno donde cae su centro.
+  c.grupos = {};
+  c.poner = (tipo, m) => {
+    const esSuelo = tipo.startsWith('suelo_') || tipo === 'metal';
+    if (c.alt && !FIJOS.has(tipo) && (c.elevarSuelo || !esSuelo)) {
+      const b = m.boundingBox();
+      if (b.max[0] - b.min[0] < Rt * 1.2 && b.max[1] - b.min[1] < Rt * 1.2) {
+        const h = c.alt((b.min[0] + b.max[0]) / 2, (b.min[1] + b.max[1]) / 2);
+        if (h) m = m.translate([0, 0, h]);
+      }
+    }
+    (c.grupos[tipo] ??= []).push(m);
+  };
+  // Igual, pero sin subir nunca al desnivel (la vía de mina va siempre por el suelo)
+  c.ponerFijo = (tipo, m) => { (c.grupos[tipo] ??= []).push(m); };
+  // Altura de arriba del suelo, más o menos (las capas continuas abultan más que las losas)
+  c.altoSuelo = { roca: 1.4, nieve: 1.6, cesped: 1.0 }[op.suelo] ?? c.S + 0.3;
+  c.anadirHueco =(cs) => { c.hueco = c.hueco ? c.hueco.add(cs) : cs; };
+
+  // ------------------------------------------------------------------
+  //  Texturas en relieve: devuelven cuánto sube (+) o baja (-) la superficie, en mm
+  // ------------------------------------------------------------------
+  function hoyos(x, y, z) {               // agujeritos al azar (como piedra porosa)
+    const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
+    let d = 9;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let cc = -1; cc <= 1; cc++) {
+      const s = semR + 91;
+      if (hash(xi + a, yi + b, zi + cc, s) > 0.55) continue;       // no todas las celdas tienen agujero
+      const px = xi + a + hash(xi + a, yi + b, zi + cc, s + 1), py = yi + b + hash(xi + a, yi + b, zi + cc, s + 2),
+            pz = zi + cc + hash(xi + a, yi + b, zi + cc, s + 3);
+      d = Math.min(d, Math.hypot(x - px, y - py, z - pz));
+    }
+    return Math.max(0, 1 - d / 0.33) ** 2;
+  }
+  c.textura = (x, y, z) => {
+    switch (op.textura) {
+      case 'rugosa':
+        return 0.07 * fbm(x * 2.2, y * 2.2, z * 2.2, semR + 71);
+      case 'picada':
+        return 0.03 * fbm(x * 3, y * 3, z * 3, semR + 72, 2) - 0.2 * hoyos(x * 1.1, y * 1.1, z * 1.1);
+      case 'estratos': {
+        const banda = (x * 0.8 + y * 0.35 + z * 1.1 + 0.6 * fbm(x * 0.5, y * 0.5, z * 0.5, semR + 73)) * 2.4;
+        return 0.075 * Math.sin(banda * Math.PI) + 0.025 * fbm(x * 3, y * 3, z * 3, semR + 74, 2);
+      }
+      case 'erosionada': {
+        const n = 1 - Math.abs(fbm(x * 0.9, y * 0.9, z * 0.9, semR + 75, 4)) * 2.2;
+        return 0.15 * (n * n - 0.4) + 0.03 * fbm(x * 3.5, y * 3.5, z * 3.5, semR + 76, 2);
+      }
+      default: return 0;
+    }
+  };
+  // distancia de un punto (x, y) al borde de un polígono
+  c.distBorde = (x, y, polis) => {
+    let d = 1e9;
+    for (const poli of polis) for (let i = 0; i < poli.length; i++) {
+      const a = poli[i], b = poli[(i + 1) % poli.length];
+      const ex = b[0] - a[0], ey = b[1] - a[1], l2 = ex * ex + ey * ey || 1;
+      const t = Math.max(0, Math.min(1, ((x - a[0]) * ex + (y - a[1]) * ey) / l2));
+      d = Math.min(d, Math.hypot(x - a[0] - ex * t, y - a[1] - ey * t));
+    }
+    return d;
+  };
+
+  // --- Reparto de huecos alrededor del borde (en grados, 90 = fondo) ---
+  c.ocupado = [];
+  c.tomarHueco = (ancho, desde = 0, hasta = 360, forzar = false) => {
+    for (let intento = 0; intento < 60; intento++) {
+      const a = entre(desde, hasta);
+      const libre = c.ocupado.every(([b, w]) => {
+        const d = Math.abs(((a - b + 540) % 360) - 180);
+        return d > (ancho + w) / 2;
+      });
+      if (libre) { c.ocupado.push([a, ancho]); return a; }
+    }
+    return forzar ? entre(desde, hasta) : null;   // si no queda sitio, las cosas pequeñas se ponen igual
+  };
+  c.enBorde = (ang, dist) => [Math.cos(ang * Math.PI / 180) * dist, Math.sin(ang * Math.PI / 180) * dist];
+  // ángulo (en grados) que ocupa en el borde algo de "ancho" mm a "dist" mm del centro
+  c.gradosDe = (ancho, dist) => Math.min(170, ancho / Math.max(dist, 1) * 180 / Math.PI);
+  c.areaFirmada = (p) => p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0) / 2;
+
+  // ------------------------------------------------------------------
+  //  Formas básicas
+  // ------------------------------------------------------------------
+  // Baja la pieza para que se apoye en el suelo, hundida "hundir" mm
+  c.apoyar = (m, hundir) => m.translate([0, 0, -m.boundingBox().min[2] - hundir]);
+  c.roca = (tam) => {
+    const s = entero(1, 1e6);
+    let m = M.sphere(tam / 2, 20).scale([1, entre(0.75, 1), entre(0.75, 1.05)]).warp(v => {
+      const f = 1 + 0.25 * fbm(v[0] / tam * 2.2, v[1] / tam * 2.2, v[2] / tam * 2.2, s);
+      v[0] *= f; v[1] *= f; v[2] *= f;
+    });
+    // cortes planos para que parezca piedra partida: uno por arriba y dos por los lados
+    for (let i = 0; i < 3; i++) {
+      const incl = i === 0 ? entre(0, 30) : entre(45, 80);
+      const corte = M.cube([tam * 3, tam * 3, tam * 3], true).translate([0, 0, tam * 1.5 + tam * entre(0.28, 0.42)])
+        .rotate([incl, 0, entre(0, 360)]);
+      m = m.subtract(corte);
+    }
+    if (op.textura !== 'lisa') {
+      // relieve hacia fuera desde el centro de la roca; cada roca con su trozo de textura
+      const ox = entre(-50, 50), oy = entre(-50, 50), oz = entre(-50, 50);
+      m = m.refineToLength(finoTex).warp(v => {
+        const r = Math.hypot(v[0], v[1], v[2]) || 1, d = c.textura(v[0] + ox, v[1] + oy, v[2] + oz) * 1.3;
+        v[0] *= (r + d) / r; v[1] *= (r + d) / r; v[2] *= (r + d) / r;
+      });
+    }
+    return c.apoyar(m.rotate([0, 0, entre(0, 360)]), 0.3);
+  };
+  c.guijarro = (tam) => {
+    const s = entero(1, 1e6);
+    return c.apoyar(M.sphere(tam / 2, 12).scale([1, entre(0.6, 1), 0.7]).warp(v => {
+      const f = 1 + 0.3 * ruido(v[0] * 3, v[1] * 3, v[2] * 3, s); v[0] *= f; v[1] *= f; v[2] *= f;
+    }), 0.15);
+  };
+  c.cristal = (largo, grosor) =>
+    M.cylinder(largo, grosor, grosor, 6).add(M.cylinder(largo * 0.3, grosor, 0, 6).translate([0, 0, largo]));
+  c.seta = (alto, rc) => {
+    const s = entero(1, 1e6);
+    const pie = M.cylinder(alto, rc * 0.3, rc * 0.2, 16);
+    const sombrero = M.sphere(rc, 24).scale([1, 1, 0.55])
+      .intersect(M.cube([rc * 3, rc * 3, rc * 2]).translate([-rc * 1.5, -rc * 1.5, 0]))
+      .warp(v => { v[2] += 0.08 * rc * ruido(v[0] * 2, v[1] * 2, 0, s); });
+    return pie.add(sombrero.translate([0, 0, alto - rc * 0.05]));
+  };
+  // Una mata de hierba: hojas en punta que salen del mismo sitio.
+  // Pensadas para resina: 0,6 mm de grueso abajo y 0,2 mm en la punta, poco inclinadas.
+  c.mata = (largo) => {
+    const hojas = [];
+    for (let i = 0, n = entero(4, 7); i < n; i++)
+      hojas.push(M.cylinder(largo * entre(0.65, 1.1) + 0.4, 0.3, 0.1, 6)
+        .rotate([entre(4, 26), 0, entre(0, 360)]).translate([entre(-0.45, 0.45), entre(-0.45, 0.45), -0.4]));
+    return M.union(hojas);
+  };
+  // Un ladrillo con las aristas biseladas: pegado a sus vecinos, deja la junta marcada por fuera
+  c.ladrillo = (L, W, A) => M.hull([M.cube([L, W - 0.3, A], true), M.cube([L - 0.3, W, A - 0.3], true)]);
+  return c;
+}
+
+// =====================================================================
+//  Generar: prepara todo, llama a cada paso en orden y monta la pieza
+// =====================================================================
+// El orden importa: cada paso reserva su sitio en el borde y los siguientes
+// se colocan en lo que queda.
+const PASOS = [];   // se rellena al final (cuando ya están cargados todos los archivos)
+function generar(op, wasm) {
+  const c = crearContexto(op, wasm);
+  if (op.placa === 'suelta') return generarPlacaSuelta(c);   // solo la placa con nombre (placa.js)
+  for (const paso of PASOS) paso(c);
+  return montar(c);
+}
+
+function montar(c) {
+  const { M, op, H, Rb, Rt, imD, imG } = c;
+  // Cada tipo se marca con un número interno; así luego se sabe de qué color pintar cada triángulo
+  const tipoDe = {};
+  const marcar = (m, tipo) => { const o = m.asOriginal(); tipoDe[o.originalID()] = tipo; return o; };
+  const recorte = M.cylinder(80, Rt, Rt, 180).translate([0, 0, H - 1]);   // nada sobresale del borde
+
+  let cuerpo;
+  const grosorTapa = 1.2;
+  if (op.tapa) {
+    // Solo tapa: una lámina fina con la decoración, para pegarla encima de otra peana
+    cuerpo = M.cylinder(grosorTapa, Rt, Rt, 180).translate([0, 0, H - grosorTapa]);
+  } else {
+    cuerpo = M.cylinder(H, Rb, Rt, 180);
+    if (op.hueca) {
+      // Hueca por debajo: paredes de 1,6 mm y techo de 1,2 mm; agujeros en la pared para que
+      // entre el aire y salga la resina (si no, hace ventosa contra la plataforma)
+      const techo = 1.2, pared = 1.6, hi = H - techo;
+      const rb = Rb - pared, rt = rb - (Rb - Rt) * hi / H;
+      let dentro = M.cylinder(hi + 0.01, rb, rt, 120).translate([0, 0, -0.01]);
+      if (imD) dentro = dentro.subtract(M.cylinder(H, imD / 2 + 1.3, imD / 2 + 1.3, 48));      // soporte del imán
+      if (Rb > 22) for (const a of [0, 60, 120])                                               // nervios en las grandes
+        dentro = dentro.subtract(M.cube([Rb * 2, 1.2, H * 2], true).rotate([0, 0, a]));
+      cuerpo = cuerpo.subtract(dentro);
+      // los agujeros, lejos de donde puede ir la placa con nombre (delante o detrás)
+      const angPlaca = op.ladoPlaca === 'detras' ? 90 : 270;
+      for (let i = 0; i < 3; i++) {
+        const agujero = M.cylinder(pared + 2.5, 0.75, 0.75, 16).rotate([0, 90, 0])
+          .translate([rb - 1, 0, Math.min(0.9, hi / 2)]).rotate([0, 0, angPlaca + 80 + i * 100]);
+        cuerpo = cuerpo.subtract(agujero);
+      }
+    }
+  }
+  const partes = [marcar(cuerpo, 'peana')];
+  for (const [tipo, lista] of Object.entries(c.grupos)) partes.push(marcar(M.union(lista), tipo).intersect(recorte));
+  for (const [tipo, m] of c.fuera) partes.push(marcar(m, tipo));
+  let peana = M.union(partes);
+  if (imD) peana = peana.subtract(M.cylinder(imG + 0.3, imD / 2 + 0.15, imD / 2 + 0.15, 48).translate([0, 0, -0.01]));
+  if (op.tapa) peana = peana.translate([0, 0, -(H - grosorTapa)]);
+  return { peana, tipoDe, avisos: [...new Set(c.avisos)] };
+}

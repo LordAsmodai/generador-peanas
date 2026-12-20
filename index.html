@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generador de peanas</title>
+<meta name="claude:search" content="Generador de peanas para miniaturas de rol y wargames, listo para imprimir en 3D con resina. Eliges ambiente, tamaño, suelo, textura, desnivel y elementos como rocas, cristales, barriles, lápidas o cofres, ves la peana en 3D y la guardas como archivo STL, sola o en lote. Panel de opciones oscuro a la izquierda y visor 3D giratorio a la derecha.">
+<link rel="stylesheet" href="estilos.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+  "manifold": "https://cdn.jsdelivr.net/npm/manifold-3d@4.0.0/manifold.js"
+} }
+</script>
+</head>
+<body>
+<aside>
+  <h1>Generador de peanas</h1>
+
+  <div id="opciones">
+    <label class="fila">Ambiente (atajo)
+      <select id="ambiente">
+        <option value="">— elegir —</option>
+        <option value="mazmorra">Mazmorra</option>
+        <option value="cueva">Cueva de cristal</option>
+        <option value="volcan">Volcán</option>
+        <option value="bosque">Bosque</option>
+        <option value="ciudad">Ciudad en ruinas</option>
+        <option value="taberna">Taberna</option>
+        <option value="tundra">Tundra helada</option>
+        <option value="cementerio">Cementerio</option>
+        <option value="mina">Mina</option>
+        <option value="batalla">Campo de batalla</option>
+        <option value="abismo">Abismo (tentáculos)</option>
+        <option value="tesoro">Cámara del tesoro</option>
+      </select>
+    </label>
+
+    <h2>Peana</h2>
+    <label class="fila">Tamaño
+      <select id="tamano">
+        <option value="25">25 mm</option><option value="32" selected>32 mm</option>
+        <option value="40">40 mm</option><option value="50">50 mm</option><option value="60">60 mm</option>
+      </select>
+    </label>
+    <label class="fila">Escala de tus figuras
+      <select id="escala" title="Tamaño de una persona en tus miniaturas: con esto se calculan barriles, cajas, ladrillos...">
+        <option value="28">28 mm</option><option value="32" selected>32 mm</option><option value="54">54 mm</option>
+      </select>
+    </label>
+    <label class="fila">Suelo
+      <select id="suelo">
+        <option value="losas" selected>Losas agrietadas</option>
+        <option value="adoquines">Adoquines</option>
+        <option value="tierra">Tierra cuarteada</option>
+        <option value="roca">Roca natural</option>
+        <option value="lava">Lava (costra y ríos)</option>
+        <option value="cesped">Césped</option>
+        <option value="ciudad">Calle empedrada</option>
+        <option value="madera">Tablones de madera</option>
+        <option value="nieve">Nieve</option>
+      </select>
+    </label>
+    <label class="fila">Textura de la piedra
+      <select id="textura">
+        <option value="lisa">Lisa</option>
+        <option value="rugosa" selected>Rugosa</option>
+        <option value="picada">Picada (agujeritos)</option>
+        <option value="estratos">Estratos (vetas)</option>
+        <option value="erosionada">Erosionada</option>
+      </select>
+    </label>
+    <label class="fila">Desnivel
+      <select id="desnivel" title="Para poner la figura en alto">
+        <option value="no" selected>Sin desnivel</option>
+        <option value="roca">Roca elevada</option>
+        <option value="escalon">Un escalón</option>
+        <option value="escalones">Dos escalones</option>
+      </select>
+    </label>
+    <label class="fila">Bordes desgastados <input id="desgaste" type="checkbox" checked></label>
+
+    <h2>Impresión</h2>
+    <label class="fila">Imán (debajo)
+      <select id="iman">
+        <option value="0">Sin imán</option><option value="5x2" selected>5 × 2 mm</option>
+        <option value="6x2">6 × 2 mm</option><option value="8x3">8 × 3 mm</option>
+      </select>
+    </label>
+    <label class="fila" title="Vacía por dentro, con agujeros para que salga la resina">Hueca por debajo (ahorra resina) <input id="hueca" type="checkbox"></label>
+    <label class="fila" title="Solo la capa decorada, de 1,2 mm, para pegarla encima de una peana que ya tengas">Solo tapa (para pegar en tu peana) <input id="tapa" type="checkbox"></label>
+    <label class="fila">Detalle
+      <select id="detalle">
+        <option value="normal" selected>Normal (rápido)</option><option value="alto">Alto (más lento)</option>
+      </select>
+    </label>
+
+    <h2>Placa con nombre</h2>
+    <label class="fila">Placa
+      <select id="placa">
+        <option value="no" selected>Sin nombre</option>
+        <option value="canto">Letras en el canto</option>
+        <option value="pegada">Placa pegada (una pieza)</option>
+        <option value="suelta">Solo la placa (aparte)</option>
+      </select>
+    </label>
+    <label class="fila">Nombre <input id="nombre" maxlength="24" value="Grimgor" autocomplete="off"></label>
+    <label class="fila">Título <input id="titulo" maxlength="30" placeholder="(opcional)" autocomplete="off"></label>
+    <label class="fila">Estilo
+      <select id="estiloPlaca">
+        <optgroup label="Sencillas (cualquier tamaño)">
+          <option value="marco">Con marco</option>
+          <option value="remaches">Con remaches</option>
+          <option value="estandarte">Estandarte</option>
+        </optgroup>
+        <optgroup label="Del kit de Blood Bowl" id="formasKit"></optgroup>
+      </select>
+    </label>
+    <label class="fila">Adorno <select id="adorno1"><option value="">Ninguno</option></select></label>
+    <label class="fila">Versión <select id="version1"></select></label>
+    <label class="fila">Otro adorno <select id="adorno2"><option value="">Ninguno</option></select></label>
+    <label class="fila">Versión <select id="version2"></select></label>
+    <label class="fila">Letra
+      <select id="letra">
+        <option value="sans" selected>Recta</option>
+        <option value="serif">Con remates</option>
+      </select>
+    </label>
+    <label class="fila">Lado
+      <select id="ladoPlaca">
+        <option value="delante" selected>Delante</option>
+        <option value="detras">Detrás</option>
+      </select>
+    </label>
+
+    <h2>Elementos <small>(0 = no lleva)</small></h2>
+    <div id="elementos"></div>
+
+    <h2>Variación</h2>
+    <label class="fila">Semilla <input id="semilla" type="number" value="1" min="1"></label>
+  </div>
+
+  <div class="botones">
+    <button id="otra" title="Misma receta, distinto reparto">🎲 Otra al azar</button>
+    <button id="sorpresa" title="Elige también suelo y elementos">✨ Sorpréndeme</button>
+    <button id="guardar" class="principal">Guardar STL para imprimir</button>
+  </div>
+  <div class="info" id="info"></div>
+
+  <h2>Lote a juego</h2>
+  <div class="linea">
+    <select id="loteN" aria-label="Cuántas peanas">
+      <option value="4">4 peanas</option><option value="6" selected>6 peanas</option>
+      <option value="10">10 peanas</option><option value="20">20 peanas</option>
+    </select>
+    <button id="lote" title="Misma receta, cada una distinta, todas en un ZIP">Generar lote (ZIP)</button>
+  </div>
+
+  <h2>Mis recetas <small>(se guardan en este navegador)</small></h2>
+  <div class="linea">
+    <input id="recetaNombre" placeholder="Nombre de la receta" maxlength="60">
+    <button id="recetaGuardar">Guardar</button>
+  </div>
+  <div class="linea">
+    <select id="recetaLista" aria-label="Recetas guardadas"></select>
+    <button id="recetaCargar">Cargar</button>
+    <button id="recetaBorrar">Borrar</button>
+  </div>
+</aside>
+<main>
+  <canvas id="lienzo"></canvas>
+  <div class="ayuda">Arrastra para girar · rueda para acercar</div>
+  <label class="vista"><input id="pintada" type="checkbox" checked> Vista pintada <small>(solo en pantalla; se imprime de un color)</small></label>
+  <div class="marcar">
+    <div class="linea">
+      <button id="marcar" title="Pulsa y luego pincha en la peana donde quieras el elemento">📍 Marcar sitio</button>
+      <select id="marcaTipo" aria-label="Qué poner en la marca"></select>
+    </div>
+    <div class="linea" id="marcaBotones">
+      <button id="marcaDeshacer" title="Quitar la última marca">↶ Quitar la última</button>
+      <button id="marcaBorrar">Quitar todas</button>
+    </div>
+    <div class="marcaInfo" id="marcaInfo"></div>
+  </div>
+  <div class="aviso" id="aviso"><span>Cargando…</span></div>
+</main>
+
+<!-- El generador está repartido en varios archivos (cada uno con su parte) -->
+<script src="js/azar.js"></script>
+<script src="js/base.js"></script>
+<script src="js/suelo.js"></script>
+<script src="js/desnivel.js"></script>
+<script src="js/naturaleza.js"></script>
+<script src="js/objetos.js"></script>
+<script src="js/marcas.js"></script>
+<script src="js/placa.js"></script>
+<script src="kit/indice.js"></script>
+<script src="js/placa-kit.js"></script>
+<script src="fuentes/droid-sans-bold.js"></script>
+<script src="fuentes/droid-serif-bold.js"></script>
+<script type="module">
+// Las librerías de internet se cargan aquí y se dejan a mano para app.js
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { Font } from 'three/addons/loaders/FontLoader.js';
+import Module from 'manifold';
+window.THREE = THREE; window.OrbitControls = OrbitControls; window.ModuloManifold = Module; window.FuenteTHREE = Font;
+const s = document.createElement('script');
+s.src = 'js/app.js';
+document.body.appendChild(s);
+</script>
+</body>
+</html>

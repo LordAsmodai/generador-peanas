@@ -1,0 +1,515 @@
+// =====================================================================
+//  La app: panel de opciones, visor 3D, guardar STL, lote y recetas.
+//  THREE, OrbitControls y ModuloManifold los deja preparados index.html.
+// =====================================================================
+
+// El orden en que se construye la peana (ver base.js)
+PASOS.push(pasoCharco, pasoDesnivel, pasoSuelo, pasoReservarMarcas, pasoPared, pasoRailes, pasoColumna, pasoCristales, pasoSetas,
+  pasoRaices, pasoTentaculos, pasoCalaveras, pasoArmas, pasoRocas, pasoMuro, pasoLapidas, pasoCofres,
+  pasoEscombros, pasoBarriles, pasoCajas, pasoHierba, pasoMarcas, pasoPlaca);
+
+const $ = (id) => document.getElementById(id);
+
+// Elementos que se pueden elegir (nombre en pantalla y valor inicial)
+const ELEMENTOS = [
+  ['rocas',      'Rocas',             2],
+  ['cristales',  'Cristales',         1],
+  ['setas',      'Setas',             0],
+  ['raices',     'Raíces',            0],
+  ['tentaculos', 'Tentáculos',        0],
+  ['calavera',   'Calaveras',         0],
+  ['columna',    'Columna rota',      0],
+  ['charco',     'Charco',            1],
+  ['pared',      'Pared de cueva',    0],
+  ['hierba',     'Hierba alta',       0],
+  ['muro',       'Muro de ladrillo',  0],
+  ['escombros',  'Escombros',         0],
+  ['lapidas',    'Lápidas',           0],
+  ['armas',      'Armas clavadas',    0],
+  ['railes',     'Raíles de mina',    0],
+  ['barriles',   'Barriles',          0],
+  ['cajas',      'Cajas',             0],
+  ['cofre',      'Cofres',            0],
+];
+
+// Atajos: cada ambiente pone suelo, textura y elementos de golpe
+const AMBIENTES = {
+  mazmorra:   { suelo: 'losas',  textura: 'rugosa',     e: { rocas: 1, calavera: 2, columna: 1, muro: 1, escombros: 1 } },
+  cueva:      { suelo: 'roca',   textura: 'estratos',   e: { rocas: 3, cristales: 2, setas: 1, pared: 2, charco: 1 } },
+  volcan:     { suelo: 'lava',   textura: 'erosionada', e: { rocas: 2, calavera: 1, charco: 2 } },
+  bosque:     { suelo: 'cesped', textura: 'rugosa',     e: { rocas: 1, setas: 2, raices: 2, hierba: 3 } },
+  ciudad:     { suelo: 'ciudad', textura: 'rugosa',     e: { muro: 2, escombros: 2, barriles: 1, cajas: 1, columna: 1 } },
+  taberna:    { suelo: 'madera', textura: 'lisa',       e: { barriles: 1, cajas: 3 } },
+  tundra:     { suelo: 'nieve',  textura: 'rugosa',     e: { rocas: 2, cristales: 1 } },
+  cementerio: { suelo: 'tierra', textura: 'rugosa',     e: { lapidas: 2, hierba: 2, calavera: 1, rocas: 1 } },
+  mina:       { suelo: 'roca',   textura: 'estratos',   e: { railes: 2, rocas: 2, cajas: 1, escombros: 1 } },
+  batalla:    { suelo: 'tierra', textura: 'erosionada', e: { armas: 3, calavera: 2, escombros: 1, rocas: 1 } },
+  abismo:     { suelo: 'roca',   textura: 'erosionada', e: { tentaculos: 2, rocas: 2, cristales: 1, charco: 1 } },
+  tesoro:     { suelo: 'losas',  textura: 'picada',     e: { cofre: 2, calavera: 1, columna: 1, rocas: 1 } },
+};
+const NIVELES = ['no', 'poco', 'medio', 'mucho'];
+
+const cont = $('elementos');
+for (const [id, nombre, ini] of ELEMENTOS) {
+  const fila = document.createElement('div');
+  fila.className = 'elem';
+  fila.innerHTML = `<label for="e_${id}">${nombre}</label><input type="range" min="0" max="3" step="1" value="${ini}" id="e_${id}"><span class="nivel" id="n_${id}">${NIVELES[ini]}</span>`;
+  cont.appendChild(fila);
+}
+
+// =====================================================================
+//  Visor 3D
+// =====================================================================
+const lienzo = $('lienzo');
+const render = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true });
+render.setPixelRatio(window.devicePixelRatio);
+const escena = new THREE.Scene();
+escena.background = new THREE.Color(0x232227);
+const camara = new THREE.PerspectiveCamera(35, 1, 0.1, 1000);
+const controles = new OrbitControls(camara, lienzo);
+controles.enableDamping = true;
+escena.add(new THREE.HemisphereLight(0xdcd6ff, 0x2a2430, 1.1));
+const sol = new THREE.DirectionalLight(0xffffff, 2.2); sol.position.set(-30, -20, 50); escena.add(sol);
+const contra = new THREE.DirectionalLight(0x9fe8ff, 0.7); contra.position.set(30, 40, 20); escena.add(contra);
+const material = new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0.0, flatShading: true, vertexColors: true });
+let malla = null, mallaActual = null, tiposActuales = {}, tamanoVista = 0;
+
+// Colores de la vista pintada (solo para la pantalla)
+const COLORES = {
+  peana: 0x26242b, roca: 0x535061, pared: 0x4f4b5e, columna: 0x8d8790, escalon: 0x6c6676,
+  cristal: 0x3fd9c4, seta: 0x9b5bbf, raiz: 0x6b4a33, hueso: 0xe4d8bc, agua: 0x2b8d99, tentaculo: 0x8a4f9e,
+  suelo_losas: 0x6f6680, suelo_adoquines: 0x6f6680, suelo_tierra: 0x7a6650, suelo_roca: 0x67607a,
+  suelo_lava: 0x2e2628, lava: 0xff6a1a, suelo_cesped: 0x4d6b2e, hierba: 0x74a33c,
+  suelo_ciudad: 0x7f7b77, suelo_madera: 0x7b5534, suelo_nieve: 0xe6edf5,
+  metal: 0x3c3f44, ladrillo: 0x9a5a45, madera: 0x8a5f37, lapida: 0x8b8695, placa: 0x4a4458, letras: 0xd9b45a, adorno: 0xb98a52,
+};
+const BRILLAN = new Set(['lava', 'agua', 'suelo_nieve', 'letras', 'placa']);   // estos no se oscurecen con el "lavado"
+const GRIS_RESINA = 0x8c849a;
+
+function ajustar() {
+  const w = lienzo.clientWidth, h = lienzo.clientHeight;
+  render.setSize(w, h, false); camara.aspect = w / h; camara.updateProjectionMatrix();
+}
+window.addEventListener('resize', ajustar);
+(function bucle() { requestAnimationFrame(bucle); controles.update(); render.render(escena, camara); })();
+
+// Un color por triángulo según de qué pieza viene; lo más hundido, algo más oscuro (como un lavado)
+function colores(mesh, pos) {
+  const nTri = mesh.triVerts.length / 3, col = new Float32Array(nTri * 9);
+  const pintada = $('pintada').checked;
+  const c = new THREE.Color();
+  let zMin = Infinity;
+  for (let i = 2; i < pos.length; i += 3) zMin = Math.min(zMin, pos[i]);
+  for (let r = 0; r < mesh.runOriginalID.length; r++) {
+    const tipo = tiposActuales[mesh.runOriginalID[r]] ?? 'roca';
+    for (let t = mesh.runIndex[r] / 3; t < mesh.runIndex[r + 1] / 3; t++) {
+      c.setHex(pintada ? (COLORES[tipo] ?? COLORES.roca) : GRIS_RESINA);
+      if (pintada && tipo !== 'peana' && !BRILLAN.has(tipo)) {
+        const z = (pos[t * 9 + 2] + pos[t * 9 + 5] + pos[t * 9 + 8]) / 3 - zMin;
+        const luz = Math.max(0.55, Math.min(1.05, 0.6 + (z - 2.8) * 0.45)) * (0.94 + 0.12 * ((t * 2654435761 >>> 0) % 100) / 100);
+        c.multiplyScalar(luz);
+      }
+      for (let j = 0; j < 3; j++) { col[t * 9 + j * 3] = c.r; col[t * 9 + j * 3 + 1] = c.g; col[t * 9 + j * 3 + 2] = c.b; }
+    }
+  }
+  return col;
+}
+
+function mostrar(mesh, tamano) {
+  const n = mesh.numProp, vp = mesh.vertProperties, tv = mesh.triVerts;
+  const pos = new Float32Array(tv.length * 3);
+  for (let i = 0; i < tv.length; i++) {
+    pos[i * 3] = vp[tv[i] * n]; pos[i * 3 + 1] = vp[tv[i] * n + 1]; pos[i * 3 + 2] = vp[tv[i] * n + 2];
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(colores(mesh, pos), 3));
+  geo.computeVertexNormals();
+  if (malla) { escena.remove(malla); malla.geometry.dispose(); }
+  malla = new THREE.Mesh(geo, material);
+  malla.rotation.x = -Math.PI / 2;   // en la impresora Z es "arriba"; en el visor es Y
+  escena.add(malla);
+  pintarMarcas();                    // las chinchetas, a la altura de la peana nueva
+  if (tamano !== tamanoVista) {      // recolocar la cámara solo si cambia el tamaño
+    tamanoVista = tamano;
+    const dist = tamano * 1.8 / Math.min(1, camara.aspect);   // más lejos si la ventana es estrecha
+    camara.position.set(0, dist * 0.62, dist * 0.78);
+    controles.target.set(0, 3, 0);
+  }
+}
+
+// =====================================================================
+//  Crear una peana (motor nuevo cada vez: así se libera la memoria)
+// =====================================================================
+async function crearPeana(op) {
+  // Abierta desde un servidor (web o pruebas), el motor se carga de manifold.wasm, al lado de la
+  // página; con doble clic (file://) se carga de internet.
+  const local = location.protocol !== 'file:';
+  const wasm = await ModuloManifold(local ? { locateFile: (f) => new URL(f, location.href).href } : {});
+  wasm.setup();
+  await prepararKit(op);             // las piezas del kit de placas que hagan falta (se cargan una vez)
+  let { peana, tipoDe, avisos } = generar(op, wasm);
+  // Si algún adorno ha quedado flotando sin tocar la peana, se quita (solo se queda la pieza grande)
+  const trozos = peana.decompose();
+  let sueltos = trozos.length - 1, volSuelto = 0;
+  if (sueltos > 0) {
+    const grande = trozos.reduce((a, b) => (b.volume() > a.volume() ? b : a));
+    volSuelto = peana.volume() - grande.volume();
+    peana = grande;
+  }
+  return { peana, tipoDe, avisos, sueltos, volSuelto };
+}
+
+// =====================================================================
+//  Guardar: STL binario, ZIP (para el lote) y descarga
+// =====================================================================
+function stlDe(mesh) {
+  const { numProp: n, vertProperties: vp, triVerts: tv } = mesh;
+  const nt = tv.length / 3, buf = new ArrayBuffer(84 + nt * 50), dv = new DataView(buf);
+  dv.setUint32(80, nt, true);
+  let o = 84;
+  for (let t = 0; t < nt; t++) {
+    const p = [0, 1, 2].map(j => { const v = tv[t * 3 + j] * n; return [vp[v], vp[v + 1], vp[v + 2]]; });
+    const ux = p[1][0] - p[0][0], uy = p[1][1] - p[0][1], uz = p[1][2] - p[0][2];
+    const wx = p[2][0] - p[0][0], wy = p[2][1] - p[0][1], wz = p[2][2] - p[0][2];
+    const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx, l = Math.hypot(nx, ny, nz) || 1;
+    for (const c of [nx / l, ny / l, nz / l]) { dv.setFloat32(o, c, true); o += 4; }
+    for (const v of p) for (const c of v) { dv.setFloat32(o, c, true); o += 4; }
+    o += 2;
+  }
+  return new Uint8Array(buf);
+}
+
+// ZIP sin comprimir (los STL apenas se comprimen y así es sencillo)
+const TABLA_CRC = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
+  return t;
+})();
+function crc32(b) { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = TABLA_CRC[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function hacerZip(archivos) {
+  const hoy = new Date(), fecha = ((hoy.getFullYear() - 1980) << 9) | ((hoy.getMonth() + 1) << 5) | hoy.getDate();
+  const partes = [], central = [];
+  let offset = 0;
+  for (const { nombre, datos } of archivos) {
+    const nb = new TextEncoder().encode(nombre), crc = crc32(datos);
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(12, fecha, true);
+    h.setUint32(14, crc, true); h.setUint32(18, datos.length, true); h.setUint32(22, datos.length, true); h.setUint16(26, nb.length, true);
+    partes.push(h.buffer, nb, datos);
+    const cd = new DataView(new ArrayBuffer(46));
+    cd.setUint32(0, 0x02014b50, true); cd.setUint16(4, 20, true); cd.setUint16(6, 20, true); cd.setUint16(14, fecha, true);
+    cd.setUint32(16, crc, true); cd.setUint32(20, datos.length, true); cd.setUint32(24, datos.length, true);
+    cd.setUint16(28, nb.length, true); cd.setUint32(42, offset, true);
+    central.push(cd.buffer, nb);
+    offset += 30 + nb.length + datos.length;
+  }
+  const tam = central.reduce((s, b) => s + b.byteLength, 0);
+  const fin = new DataView(new ArrayBuffer(22));
+  fin.setUint32(0, 0x06054b50, true); fin.setUint16(8, archivos.length, true); fin.setUint16(10, archivos.length, true);
+  fin.setUint32(12, tam, true); fin.setUint32(16, offset, true);
+  return new Blob([...partes, ...central, fin.buffer]);
+}
+
+// En claude.ai la página no puede descargar por sí misma: se lo pide al sistema de descargas
+let descargas = null;
+window.claude?.use?.('downloads').then((d) => { descargas = d; }).catch(() => {});
+async function guardarArchivo(nombre, datos) {
+  if (descargas) {
+    try { await descargas.save({ filename: nombre, data: datos instanceof Blob ? datos : new Blob([datos]) }); }
+    catch (e) {
+      if (e?.code === 'host_unavailable') avisar('Para guardar el archivo abre la página en un navegador o en el ordenador.');
+      else if (e?.code !== 'declined') avisar('No se pudo guardar (' + (e?.code || e) + ').');
+    }
+    return;
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(datos instanceof Blob ? datos : new Blob([datos], { type: 'model/stl' }));
+  a.download = nombre;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+// nombre del archivo; para la placa suelta, con el nombre escrito (sin caracteres raros)
+const limpio = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 'placa';
+const nombreDe = (op) => op.placa === 'suelta' ? `placa-${limpio(op.nombre)}-${op.tamano}mm.stl`
+  : `${op.tapa ? 'tapa' : 'peana'}-${op.tamano}mm-${op.suelo}-${op.semilla}.stl`;
+
+// =====================================================================
+//  Panel de opciones
+// =====================================================================
+// Formas y adornos del kit de placas (kit/indice.js)
+for (const [clave, f] of Object.entries(KIT.formas)) $('formasKit').appendChild(new Option(f.nombre, 'kit:' + clave));
+$('estiloPlaca').value = 'kit:clasica';
+for (const n of [1, 2]) for (const [clave, a] of Object.entries(KIT.adornos)) $('adorno' + n).add(new Option(a.nombre, clave));
+// Cada versión de un adorno sabe con qué formas encaja (las demás no se ofrecen: quedarían flotando)
+const formaElegida = () => $('estiloPlaca').value.slice(4);
+function rellenarVersiones(n, elegida) {
+  const sel = $('version' + n), a = KIT.adornos[$('adorno' + n).value];
+  const antes = elegida ?? Number(sel.value);
+  sel.textContent = '';
+  (a?.variantes ?? []).forEach(([nombre, , formas], i) => { if (formas.includes(formaElegida())) sel.add(new Option(nombre, i)); });
+  if ([...sel.options].some(o => Number(o.value) === antes)) sel.value = antes;
+}
+// Al cambiar de forma: se apagan los adornos que no tienen ninguna versión para ella
+function actualizarAdornos() {
+  for (const n of [1, 2]) {
+    const sel = $('adorno' + n);
+    for (const o of sel.options) if (o.value) o.disabled = !KIT.adornos[o.value].variantes.some(v => v[2].includes(formaElegida()));
+    if (sel.selectedOptions[0]?.disabled) sel.value = '';
+    rellenarVersiones(n);
+  }
+}
+actualizarAdornos();
+
+function leerOpciones() {
+  const elementos = {};
+  for (const [id] of ELEMENTOS) elementos[id] = Number($('e_' + id).value);
+  return { tamano: Number($('tamano').value), escala: Number($('escala').value), suelo: $('suelo').value,
+           iman: $('iman').value === '0' ? '' : $('iman').value, detalle: $('detalle').value, textura: $('textura').value,
+           desgaste: $('desgaste').checked, desnivel: $('desnivel').value, hueca: $('hueca').checked, tapa: $('tapa').checked,
+           placa: $('placa').value, nombre: $('nombre').value.trim(), titulo: $('titulo').value.trim(), estiloPlaca: $('estiloPlaca').value,
+           letra: $('letra').value, ladoPlaca: $('ladoPlaca').value, marcas: marcas.map(m => ({ ...m })),
+           adorno1: $('adorno1').value, version1: Number($('version1').value) || 0,
+           adorno2: $('adorno2').value, version2: Number($('version2').value) || 0,
+           semilla: Math.max(1, Number($('semilla').value) || 1), elementos };
+}
+const ponerNivel = (id, v) => { $('e_' + id).value = v; $('n_' + id).textContent = NIVELES[v]; };
+function ponerOpciones(o) {
+  for (const id of ['tamano', 'escala', 'suelo', 'detalle', 'textura', 'desnivel', 'placa', 'nombre', 'titulo', 'estiloPlaca', 'letra', 'ladoPlaca'])
+    if (o[id] !== undefined) $(id).value = o[id];
+  $('iman').value = o.iman || '0';
+  for (const id of ['desgaste', 'hueca', 'tapa']) $(id).checked = !!o[id];
+  $('semilla').value = o.semilla || 1;
+  for (const [id] of ELEMENTOS) ponerNivel(id, o.elementos?.[id] ?? 0);
+  actualizarAdornos();
+  for (const n of [1, 2]) { $('adorno' + n).value = o['adorno' + n] || ''; rellenarVersiones(n, o['version' + n] || 0); }
+  marcas = (o.marcas || []).map(m => ({ ...m }));
+  pintarMarcas();
+  $('ambiente').value = '';
+  actualizarBloqueos();
+}
+// Con "solo tapa" no hay imán ni hueco debajo
+function actualizarBloqueos() {
+  $('iman').disabled = $('hueca').disabled = $('tapa').checked;
+  const sinPlaca = $('placa').value === 'no', soloLetras = $('placa').value === 'canto';
+  for (const id of ['nombre', 'letra', 'ladoPlaca']) $(id).disabled = sinPlaca;
+  for (const id of ['titulo', 'estiloPlaca']) $(id).disabled = sinPlaca || soloLetras;
+  // los adornos solo van con las placas del kit (están hechos a su medida)
+  const conKit = ($('placa').value === 'pegada' || $('placa').value === 'suelta') && $('estiloPlaca').value.startsWith('kit:');
+  for (const n of [1, 2]) { $('adorno' + n).disabled = !conKit; $('version' + n).disabled = !conKit || !$('adorno' + n).value; }
+}
+
+const aviso = $('aviso');
+const avisar = (texto) => { const p = document.createElement('div'); p.textContent = 'ℹ️ ' + texto; $('info').appendChild(p); };
+const NOMBRES_AVISO = { barriles: 'todos los barriles', cajas: 'todas las cajas', cofres: 'todos los cofres', lapidas: 'todas las lápidas' };
+const OTROS_AVISOS = { 'placa-tapa': 'Con "solo tapa" no se pone la placa con nombre: hazla suelta.', 'sin-nombre': 'Escribe un nombre para la placa.' };
+let pendiente = null, ocupadoGen = false;
+function pedirPeana() {
+  clearTimeout(pendiente);
+  pendiente = setTimeout(async () => {
+    if (ocupadoGen) { pedirPeana(); return; }
+    ocupadoGen = true;
+    aviso.style.display = ''; aviso.innerHTML = '<span>Generando…</span>';
+    await new Promise(r => setTimeout(r, 30));
+    try {
+      const op = leerOpciones();
+      const t0 = performance.now();
+      const { peana, tipoDe, avisos, sueltos, volSuelto } = await crearPeana(op);
+      tiposActuales = tipoDe;
+      mallaActual = peana.getMesh();
+      mostrar(mallaActual, op.tamano);
+      const vol = peana.volume() / 1000, caja = peana.boundingBox();
+      // lo que queda suelto se quita; si es solo polvo (menos de 0,2 mm³) no merece la pena alarmar
+      const lineas = [sueltos === 0 ? '✅ Una sola pieza, lista para imprimir'
+        : volSuelto < 0.2 ? '✅ Una sola pieza, lista para imprimir (se limpiaron motitas sueltas)'
+        : `✅ Una sola pieza (se quitaron ${sueltos} trocito(s) suelto(s), ${volSuelto.toFixed(1)} mm³)`];
+      if (op.tapa) lineas.push('Solo tapa: lámina de 1,2 mm para pegar encima de tu peana');
+      else if (op.hueca) lineas.push('Hueca por debajo, con 3 agujeros para que salga la resina');
+      const sinSitio = avisos.filter(a => NOMBRES_AVISO[a]);
+      if (sinSitio.length) lineas.push(`ℹ️ No caben ${sinSitio.map(a => NOMBRES_AVISO[a]).join(' ni ')} a escala real en una peana de ${op.tamano} mm`);
+      for (const a of avisos) if (OTROS_AVISOS[a]) lineas.push('ℹ️ ' + OTROS_AVISOS[a]);
+      if (op.placa === 'suelta') lineas.push('Placa suelta: la cara de dentro encaja en el lateral de una peana de ' + op.tamano + ' mm');
+      lineas.push(`Resina aprox.: <b>${vol.toFixed(1)} ml</b>`, `Alto total: ${(caja.max[2] - caja.min[2]).toFixed(1)} mm`,
+        `Triángulos: ${peana.numTri().toLocaleString('es')}`, `Generada en ${((performance.now() - t0) / 1000).toFixed(1)} s`);
+      $('info').innerHTML = lineas.join('<br>');
+      aviso.style.display = 'none';
+    } catch (e) {
+      console.error(e);
+      aviso.innerHTML = '<span class="error"></span>';
+      aviso.firstChild.textContent = 'Error al generar: ' + (e.message || e);
+    }
+    ocupadoGen = false;
+  }, 120);
+}
+
+function aplicarAmbiente(nombre) {
+  const a = AMBIENTES[nombre];
+  if (!a) return;
+  $('suelo').value = a.suelo; $('textura').value = a.textura;
+  for (const [id] of ELEMENTOS) ponerNivel(id, a.e[id] ?? 0);
+}
+
+document.querySelectorAll('#opciones select, #opciones input').forEach(el => el.addEventListener('input', () => {
+  if (el.id === 'adorno1' || el.id === 'adorno2') rellenarVersiones(el.id.slice(-1), -1);
+  if (el.id === 'estiloPlaca') actualizarAdornos();
+  if (el.id === 'ambiente') aplicarAmbiente(el.value);
+  else if (el.id !== 'semilla') $('ambiente').value = '';     // si tocas algo a mano, ya es "a tu gusto"
+  for (const [id] of ELEMENTOS) $('n_' + id).textContent = NIVELES[$('e_' + id).value];
+  actualizarBloqueos();
+  pedirPeana();
+}));
+$('otra').onclick = () => { $('semilla').value = Math.floor(Math.random() * 99999) + 1; pedirPeana(); };
+$('sorpresa').onclick = () => {
+  const r = Math.random;
+  // parte de un ambiente al azar y lo varía un poco, para que quede con sentido
+  const nombres = Object.keys(AMBIENTES), nombre = nombres[Math.floor(r() * nombres.length)];
+  aplicarAmbiente(nombre);
+  for (const [id] of ELEMENTOS) {
+    const v = Number($('e_' + id).value);
+    if (r() < 0.25) ponerNivel(id, Math.max(0, Math.min(3, v + (r() < 0.5 ? 1 : -1))));
+  }
+  if (r() < 0.4) $('textura').value = ['lisa', 'rugosa', 'picada', 'estratos', 'erosionada'][Math.floor(r() * 5)];
+  $('desnivel').value = r() < 0.3 ? ['roca', 'escalon', 'escalones'][Math.floor(r() * 3)] : 'no';
+  $('ambiente').value = nombre;
+  $('semilla').value = Math.floor(r() * 99999) + 1;
+  pedirPeana();
+};
+$('guardar').onclick = () => { if (mallaActual) guardarArchivo(nombreDe(leerOpciones()), stlDe(mallaActual)); };
+$('pintada').addEventListener('change', () => {   // cambiar la vista no hace falta volver a generar
+  if (malla) malla.geometry.setAttribute('color', new THREE.BufferAttribute(colores(mallaActual, malla.geometry.attributes.position.array), 3));
+});
+
+// =====================================================================
+//  Marcar sitios: pulsas "Marcar sitio", eliges qué poner y pinchas en la
+//  peana. En el visor sale una chincheta (solo en pantalla, no se imprime).
+// =====================================================================
+let marcas = [], marcando = false, abajo = null;
+const rayo = new THREE.Raycaster();
+const grupoMarcas = new THREE.Group();
+grupoMarcas.rotation.x = -Math.PI / 2;            // como la peana: Z arriba
+escena.add(grupoMarcas);
+const NOMBRE_MARCA = Object.fromEntries(MARCABLES);
+for (const [id, nombre] of MARCABLES) $('marcaTipo').add(new Option(nombre, id));
+$('marcaTipo').value = 'barriles';
+// La chincheta: una punta hacia abajo y una bola encima; se ve aunque quede detrás de algo
+const matChincheta = new THREE.MeshBasicMaterial({ color: 0xff8a3d, depthTest: false, transparent: true, opacity: 0.9 });
+const geoPunta = new THREE.ConeGeometry(0.6, 3, 12).rotateX(-Math.PI / 2).translate(0, 0, 1.5);
+const geoBola = new THREE.SphereGeometry(1, 14, 10).translate(0, 0, 3.6);
+
+// Altura de la peana en (x, y): un rayo desde arriba
+function alturaEn(x, y) {
+  if (!malla) return 6;
+  malla.updateMatrixWorld();
+  rayo.set(malla.localToWorld(new THREE.Vector3(x, y, 200)), new THREE.Vector3(0, -1, 0));
+  const tocado = rayo.intersectObject(malla)[0];
+  return tocado ? malla.worldToLocal(tocado.point.clone()).z : 6;
+}
+function pintarMarcas() {
+  grupoMarcas.clear();
+  grupoMarcas.visible = $('placa').value !== 'suelta';
+  for (const m of marcas) {
+    const z = alturaEn(m.x, m.y);
+    for (const g of [geoPunta, geoBola]) {
+      const p = new THREE.Mesh(g, matChincheta);
+      p.position.set(m.x, m.y, z); p.renderOrder = 10;
+      grupoMarcas.add(p);
+    }
+  }
+  $('marcaBotones').style.display = marcas.length ? 'flex' : 'none';
+  const lista = marcas.map(m => NOMBRE_MARCA[m.tipo] || m.tipo).join(', ');
+  $('marcaInfo').textContent = marcando ? `Pincha en la peana donde quieras: ${NOMBRE_MARCA[$('marcaTipo').value]}`
+    : marcas.length ? `${marcas.length} marca${marcas.length > 1 ? 's' : ''}: ${lista}` : '';
+}
+function modoMarcar(si) {
+  marcando = si;
+  $('marcar').classList.toggle('activo', si);
+  $('marcar').textContent = si ? '✋ Terminar' : '📍 Marcar sitio';
+  lienzo.parentElement.classList.toggle('marcando', si);
+  pintarMarcas();
+}
+$('marcar').onclick = () => modoMarcar(!marcando);
+$('marcaTipo').addEventListener('input', () => { if (!marcando) modoMarcar(true); else pintarMarcas(); });
+$('marcaDeshacer').onclick = () => { marcas.pop(); pintarMarcas(); pedirPeana(); };
+$('marcaBorrar').onclick = () => { marcas = []; pintarMarcas(); pedirPeana(); };
+// Un clic (sin arrastrar, que es girar la vista) pone la marca donde se pincha
+lienzo.addEventListener('pointerdown', (e) => { abajo = [e.clientX, e.clientY]; });
+lienzo.addEventListener('pointerup', (e) => {
+  if (!marcando || !abajo || !malla || Math.hypot(e.clientX - abajo[0], e.clientY - abajo[1]) > 6) return;
+  const r = lienzo.getBoundingClientRect();
+  rayo.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), camara);
+  const tocado = rayo.intersectObject(malla)[0];
+  if (!tocado) return;
+  const p = malla.worldToLocal(tocado.point.clone());
+  if (Math.hypot(p.x, p.y) > Number($('tamano').value) / 2 - 1.5) {
+    $('marcaInfo').textContent = 'Pincha encima de la peana, no en el lateral.';
+    return;
+  }
+  marcas.push({ tipo: $('marcaTipo').value, x: +p.x.toFixed(2), y: +p.y.toFixed(2) });
+  pintarMarcas();
+  pedirPeana();
+});
+
+// =====================================================================
+//  Lote: varias peanas con la misma receta y distinta semilla, en un ZIP
+// =====================================================================
+$('lote').onclick = async () => {
+  if (ocupadoGen) return;
+  ocupadoGen = true;
+  const n = Number($('loteN').value), op0 = leerOpciones(), archivos = [];
+  try {
+    for (let i = 0; i < n; i++) {
+      aviso.style.display = ''; aviso.innerHTML = `<span>Generando peana ${i + 1} de ${n}…</span>`;
+      await new Promise(r => setTimeout(r, 20));
+      const op = { ...op0, semilla: op0.semilla + i };
+      const { peana } = await crearPeana(op);
+      archivos.push({ nombre: nombreDe(op), datos: stlDe(peana.getMesh()) });
+    }
+    aviso.innerHTML = '<span>Preparando el ZIP…</span>';
+    await guardarArchivo(`lote-${n}-peanas-${op0.tamano}mm-${op0.suelo}.zip`, hacerZip(archivos));
+  } catch (e) {
+    console.error(e); avisar('El lote falló: ' + (e.message || e));
+  }
+  aviso.style.display = 'none';
+  ocupadoGen = false;
+};
+
+// =====================================================================
+//  Mis recetas: se guardan en este navegador (localStorage)
+// =====================================================================
+const CLAVE_RECETAS = 'generador-peanas.recetas';
+function leerRecetas() { try { return JSON.parse(localStorage.getItem(CLAVE_RECETAS)) || {}; } catch { return {}; } }
+function guardarRecetas(r) { try { localStorage.setItem(CLAVE_RECETAS, JSON.stringify(r)); return true; } catch { return false; } }
+function pintarRecetas(elegida) {
+  const r = leerRecetas(), lista = $('recetaLista');
+  lista.textContent = '';
+  const nombres = Object.keys(r).sort((a, b) => a.localeCompare(b, 'es'));
+  if (!nombres.length) { const o = new Option('(todavía no hay ninguna)', ''); lista.add(o); }
+  for (const n of nombres) lista.add(new Option(n, n, false, n === elegida));
+  $('recetaCargar').disabled = $('recetaBorrar').disabled = !nombres.length;
+}
+$('recetaGuardar').onclick = () => {
+  const nombre = $('recetaNombre').value.trim() || `Receta ${new Date().toLocaleString('es')}`;
+  const r = leerRecetas();
+  r[nombre] = leerOpciones();
+  if (!guardarRecetas(r)) { avisar('Este navegador no deja guardar recetas.'); return; }
+  $('recetaNombre').value = '';
+  pintarRecetas(nombre);
+};
+$('recetaCargar').onclick = () => {
+  const o = leerRecetas()[$('recetaLista').value];
+  if (o) { ponerOpciones(o); pedirPeana(); }
+};
+$('recetaBorrar').onclick = () => {
+  const r = leerRecetas(), n = $('recetaLista').value;
+  if (!n || !r[n]) return;
+  // se pide confirmar pulsando otra vez (las ventanas de confirmar no funcionan en todas partes)
+  const b = $('recetaBorrar');
+  if (b.dataset.confirmar !== n) { b.dataset.confirmar = n; b.textContent = '¿Seguro?'; setTimeout(() => { b.textContent = 'Borrar'; delete b.dataset.confirmar; }, 3000); return; }
+  delete r[n]; guardarRecetas(r); b.textContent = 'Borrar'; delete b.dataset.confirmar;
+  pintarRecetas();
+};
+pintarRecetas();
+
+ajustar();
+actualizarBloqueos();
+pedirPeana();
