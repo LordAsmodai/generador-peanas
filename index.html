@@ -6,6 +6,10 @@
 <title>Generador de peanas</title>
 <meta name="claude:search" content="Generador de peanas para miniaturas de rol y wargames, listo para imprimir en 3D con resina. Eliges ambiente, tamaño, suelo, textura, desnivel y elementos como rocas, cristales, barriles, lápidas o cofres, ves la peana en 3D y la guardas como archivo STL, sola o en lote. Panel de opciones oscuro a la izquierda y visor 3D giratorio a la derecha.">
 <link rel="stylesheet" href="estilos.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="iconos/favicon.png">
+<link rel="apple-touch-icon" href="iconos/icono-192.png">
+<meta name="theme-color" content="#23222b">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
@@ -207,6 +211,11 @@ window.THREE = THREE; window.OrbitControls = OrbitControls; window.ModuloManifol
 const s = document.createElement('script');
 s.src = 'js/app.js';
 document.body.appendChild(s);
+</script>
+<script>
+// En la web pública: se puede instalar como app y usar sin internet (ver sw.js)
+if ('serviceWorker' in navigator && location.hostname.endsWith('github.io'))
+  navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
 </html>
