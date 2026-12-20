@@ -122,10 +122,7 @@
     <label class="fila">Otro adorno <select id="adorno2"><option value="">Ninguno</option></select></label>
     <label class="fila">Versión <select id="version2"></select></label>
     <label class="fila">Letra
-      <select id="letra">
-        <option value="sans" selected>Recta</option>
-        <option value="serif">Con remates</option>
-      </select>
+      <select id="letra"></select>
     </label>
     <label class="fila">Lado
       <select id="ladoPlaca">
@@ -199,6 +196,7 @@
 <script src="js/placa-kit.js"></script>
 <script src="fuentes/droid-sans-bold.js"></script>
 <script src="fuentes/droid-serif-bold.js"></script>
+<script src="fuentes/privadas/indice.js" onerror="this.remove()"></script>
 <script type="module">
 // Las librerías de internet se cargan aquí y se dejan a mano para app.js
 import * as THREE from 'three';

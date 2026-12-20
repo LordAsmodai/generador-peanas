@@ -147,6 +147,7 @@ async function crearPeana(op) {
   const local = location.protocol !== 'file:';
   const wasm = await ModuloManifold(local ? { locateFile: (f) => new URL(f, location.href).href } : {});
   wasm.setup();
+  await prepararLetra(op);            // la letra elegida, si aún no estaba cargada
   await prepararKit(op);             // las piezas del kit de placas que hagan falta (se cargan una vez)
   let { peana, tipoDe, avisos } = generar(op, wasm);
   // Si algún adorno ha quedado flotando sin tocar la peana, se quita (solo se queda la pieza grande)
@@ -240,6 +241,8 @@ const nombreDe = (op) => op.placa === 'suelta' ? `placa-${limpio(op.nombre)}-${o
 // Formas y adornos del kit de placas (kit/indice.js)
 for (const [clave, f] of Object.entries(KIT.formas)) $('formasKit').appendChild(new Option(f.nombre, 'kit:' + clave));
 $('estiloPlaca').value = 'kit:clasica';
+// Las letras que se pueden elegir (la lista está en placa.js)
+$('letra').replaceChildren(...Object.entries(LETRAS_PLACA).map(([clave, [nombre]]) => new Option(nombre, clave)));
 for (const n of [1, 2]) for (const [clave, a] of Object.entries(KIT.adornos)) $('adorno' + n).add(new Option(a.nombre, clave));
 // Cada versión de un adorno sabe con qué formas encaja (las demás no se ofrecen: quedarían flotando)
 const formaElegida = () => $('estiloPlaca').value.slice(4);
@@ -277,6 +280,7 @@ const ponerNivel = (id, v) => { $('e_' + id).value = v; $('n_' + id).textContent
 function ponerOpciones(o) {
   for (const id of ['tamano', 'escala', 'suelo', 'detalle', 'textura', 'desnivel', 'placa', 'nombre', 'titulo', 'estiloPlaca', 'letra', 'ladoPlaca'])
     if (o[id] !== undefined) $(id).value = o[id];
+  if (!LETRAS_PLACA[o.letra]) $('letra').value = 'sans';     // una letra que en esta copia no está
   $('iman').value = o.iman || '0';
   for (const id of ['desgaste', 'hueca', 'tapa']) $(id).checked = !!o[id];
   $('semilla').value = o.semilla || 1;

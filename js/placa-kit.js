@@ -6,18 +6,8 @@
 //  tamaño y al lado elegidos.
 // =====================================================================
 const KIT_PIEZAS = {};        // pieza → { vp: Float32Array, tv: Uint32Array } ya descodificada
-const kitCargando = {};
-
-// Carga un archivo de kit/ (con una etiqueta <script>: así funciona también con doble clic)
-function cargarArchivoKit(archivo) {
-  return kitCargando[archivo] ??= new Promise((ok, mal) => {
-    const s = document.createElement('script');
-    s.src = 'kit/' + archivo + '.js';
-    s.onload = ok;
-    s.onerror = () => { delete kitCargando[archivo]; mal(new Error('No se pudo cargar kit/' + archivo + '.js')); };
-    document.head.appendChild(s);
-  });
-}
+// Carga un archivo de kit/ (cargarScript está en placa.js)
+const cargarArchivoKit = (archivo) => cargarScript('kit/' + archivo + '.js');
 
 const esKit = (op) => op.estiloPlaca?.startsWith('kit:') && KIT.formas[op.estiloPlaca.slice(4)];
 const usaPlaca = (op) => op.placa === 'pegada' || op.placa === 'suelta';

@@ -6,26 +6,152 @@
 //  Las piezas se hacen planas (x a lo largo, y hacia arriba, z hacia fuera)
 //  y luego se doblan sobre el borde de la peana.
 // =====================================================================
+// Letras que se pueden elegir: clave → [nombre en la lista, archivo dentro de fuentes/].
+// Las dos primeras vienen cargadas; las demás se cargan solo cuando se eligen.
+// (fuentes/privadas/indice.js añade las que no se pueden subir a la web pública)
+const LETRAS_PLACA = {
+  sans: ['Recta', 'droid-sans-bold'],
+  serif: ['Con remates', 'droid-serif-bold'],
+  gutcruncher: ['Gutcruncher', 'gutcruncher'],
+  gutcruncher_cursiva: ['Gutcruncher cursiva', 'gutcruncher-cursiva'],
+  rebuffed: ['Rebuffed', 'rebuffed'],
+};
+
+// Carga un archivo .js con una etiqueta <script> (así funciona también abriendo el index.html con doble clic)
+const scriptsCargando = {};
+function cargarScript(ruta) {
+  return scriptsCargando[ruta] ??= new Promise((ok, mal) => {
+    const s = document.createElement('script');
+    s.src = ruta;
+    s.onload = ok;
+    s.onerror = () => { delete scriptsCargando[ruta]; mal(new Error('No se pudo cargar ' + ruta)); };
+    document.head.appendChild(s);
+  });
+}
+
+// Antes de generar: carga la letra elegida si aún no está
+async function prepararLetra(op) {
+  const l = LETRAS_PLACA[op.letra];
+  if (op.placa === 'no' || !l || FUENTES_PLACA[op.letra]) return;
+  await cargarScript('fuentes/' + l[1] + '.js');
+}
+
 const fuentesListas = {};
 function fuentePlaca(nombre) {
-  return fuentesListas[nombre] ??= new FuenteTHREE(FUENTES_PLACA[nombre] || FUENTES_PLACA.sans);
+  const datos = FUENTES_PLACA[nombre] || FUENTES_PLACA.sans;
+  return fuentesListas[nombre] ??= new FuenteTHREE(completarAcentos(datos));
+}
+
+// Muchas fuentes de fantasía no traen tildes ni ñ. Se montan aquí (solo en memoria, el archivo
+// de la fuente no se toca): la letra sin acento + el acento de la propia fuente encima.
+const ACENTOS = { '\u0301': ['´', "'"], '\u0300': ['`'], '\u0308': ['¨'], '\u0303': ['~'], '\u0302': ['^'] };
+const LETRAS_CON_ACENTO = 'áéíóúàèìòùäëïöüâêîôûñÁÉÍÓÚÀÈÌÒÙÄËÏÖÜÂÊÎÔÛÑçÇ';
+const NUMEROS_ORDEN = { m: 2, l: 2, q: 4, b: 6 };
+// Escala y mueve el dibujo de una letra ("m x y l x y q ...")
+function contornoMovido(o, ex, ey, dx, dy) {
+  const t = o.trim().split(/\s+/), r = [];
+  for (let i = 0; i < t.length;) {
+    const orden = t[i++], n = NUMEROS_ORDEN[orden] ?? 0;
+    r.push(orden);
+    for (let k = 0; k < n; k += 2) r.push(Math.round(+t[i + k] * ex + dx), Math.round(+t[i + k + 1] * ey + dy));
+    i += n;
+  }
+  return r.join(' ');
+}
+// Caja aproximada del dibujo de una letra
+function cajaDe(o) {
+  const t = o.trim().split(/\s+/);
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (let i = 0; i < t.length;) {
+    const n = NUMEROS_ORDEN[t[i++]] ?? 0;
+    for (let k = 0; k < n; k += 2) {
+      const x = +t[i + k], y = +t[i + k + 1];
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+    }
+    i += n;
+  }
+  return { x0, x1, y0, y1 };
+}
+function completarAcentos(datos) {
+  if (datos.completada) return datos;
+  datos.completada = true;
+  const g = datos.glyphs, em = datos.resolution || 1000;
+  for (const ch of LETRAS_CON_ACENTO) {
+    if (g[ch]?.o) continue;
+    const [base, marca] = [...ch.normalize('NFD')];
+    const letra = g[base === 'i' && g['ı']?.o ? 'ı' : base];
+    if (!letra?.o) continue;
+    const cl = cajaDe(letra.o), ancho = cl.x1 - cl.x0, centro = (cl.x0 + cl.x1) / 2;
+    // pone "o" (otro dibujo) a escala "e", centrado sobre la letra, con su parte de abajo en "y"
+    const encima = (o, e, y, dx = 0) => { const c = cajaDe(o); return contornoMovido(o, e, e, centro + dx - (c.x0 + c.x1) / 2 * e, y - c.y0 * e); };
+    let extra = '';
+    if (marca === '\u0327') {                            // ç: una coma debajo
+      if (!g[',']?.o) continue;
+      const cc = cajaDe(g[','].o), e = Math.min(1, ancho * 0.35 / (cc.x1 - cc.x0));
+      extra = encima(g[','].o, e, cl.y0 - (cc.y1 - cc.y0) * e + em * 0.02);
+    } else {
+      const a = (ACENTOS[marca] || []).map(k => g[k]).find(x => x?.o);
+      const arriba = cl.y1 + em * 0.06;
+      if (a) {                                          // el acento de la fuente, a escala, encima de la letra
+        const ca = cajaDe(a.o), e = Math.min(1, ancho * (marca === '\u0308' ? 0.6 : 0.45) / (ca.x1 - ca.x0));
+        extra = encima(a.o, e, arriba);
+      } else if (marca === '\u0308' && g['.']?.o) {     // diéresis sin "¨": dos puntos
+        const cp = cajaDe(g['.'].o), e = Math.min(1, ancho * 0.22 / (cp.x1 - cp.x0));
+        extra = encima(g['.'].o, e, arriba, -ancho * 0.2) + ' ' + encima(g['.'].o, e, arriba, ancho * 0.2);
+      } else continue;
+    }
+    g[ch] = { ...letra, o: letra.o + ' ' + extra };
+  }
+  for (const [ch, de] of [['¡', '!'], ['¿', '?']]) {    // ¡ ¿: la de cierre dada la vuelta
+    if (g[ch]?.o || !g[de]?.o) continue;
+    const c = cajaDe(g[de].o);
+    g[ch] = { ...g[de], o: contornoMovido(g[de].o, -1, -1, c.x0 + c.x1, c.y1 + c.y0 - (c.y1 - c.y0) * 0.25) };
+  }
+  return datos;
+}
+
+// ¿Está el punto v dentro del contorno poli? (se cuenta cuántas veces lo cruza una raya horizontal)
+function dentroDe(v, poli) {
+  let dentro = false;
+  for (let i = 0, j = poli.length - 1; i < poli.length; j = i++) {
+    const a = poli[i], b = poli[j];
+    if ((a.y > v.y) !== (b.y > v.y) && v.x < (b.x - a.x) * (v.y - a.y) / (b.y - a.y) + a.x) dentro = !dentro;
+  }
+  return dentro;
 }
 
 // Texto como figura plana: centrado en x, de y = 0 a y = alto (contando tildes y colas).
 // Si no cabe en "anchoMax", se estrecha (y como mucho se encoge un poco).
 function textoPlano(c, texto, alto, letra, anchoMax) {
   const { CS } = c;
-  const formas = fuentePlaca(letra).generateShapes(texto, 10);
-  let cs = null;
-  // Cada letra: contorno de fuera menos sus agujeros. Se ponen todos en sentido antihorario,
-  // porque las fuentes vienen al revés y la librería los daría por vacíos.
-  const plano = (p) => { const q = p.map(v => [v.x, v.y]); return THREE.ShapeUtils.isClockWise(p) ? q.reverse() : q; };
-  for (const f of formas) {
-    const { shape, holes } = f.extractPoints(5);
-    let parte = new CS([plano(shape)]);
-    for (const h of holes) parte = parte.subtract(new CS([plano(h)]));
-    cs = cs ? cs.add(parte) : parte;
+  // Se dibuja letra a letra (cada una con sus agujeros), avanzando lo que mide cada una
+  const fuente = fuentePlaca(letra), g = fuente.data.glyphs, escala = 10 / (fuente.data.resolution || 1000);
+  const grupos = [];
+  let avance = 0;
+  for (const ch of texto) {
+    const glifo = g[ch] || g['?'];
+    if (!glifo) continue;
+    const grupo = [];
+    for (const f of fuente.generateShapes(ch, 10)) {
+      const { shape, holes } = f.extractPoints(5);
+      for (const p of [shape, ...holes]) if (p.length > 2) grupo.push(p.map(v => new THREE.Vector2(v.x + avance, v.y)));
+    }
+    grupos.push(grupo);
+    avance += glifo.ha * escala;
   }
+  // Letra a letra: un contorno que está dentro de un número impar de contornos es un agujero;
+  // si no, es parte llena. Así da igual hacia dónde giren los contornos en cada fuente
+  // (en .ttf y en .otf van al revés). La librería solo rellena los que giran a la izquierda.
+  const contornos = [];
+  for (const grupo of grupos) {
+    for (const p of grupo) {
+      const dentro = grupo.filter(q => q !== p && dentroDe(p[0], q)).length;
+      const lleno = dentro % 2 === 0, izquierda = !THREE.ShapeUtils.isClockWise(p);
+      const q = p.map(v => [v.x, v.y]);
+      contornos.push(lleno === izquierda ? q : q.reverse());
+    }
+  }
+  let cs = contornos.length ? new CS(contornos) : null;
   if (!cs || cs.isEmpty()) return null;
   // Se mide el texto (con tildes y colas de g, p...) y se escala para que quepa justo en "alto"
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
