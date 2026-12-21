@@ -14,6 +14,7 @@ const MARCABLES = [
   ['raices', 'Raíz'], ['tentaculos', 'Tentáculos'], ['calavera', 'Calavera'], ['columna', 'Columna rota'],
   ['escombros', 'Escombros'], ['lapidas', 'Lápida'], ['armas', 'Arma clavada'], ['barriles', 'Barril'],
   ['cajas', 'Caja'], ['cofre', 'Cofre'], ['muro', 'Muro de ladrillo'],
+  ['pelota', 'Pelota con pinchos'], ['casco', 'Casco'], ['guante', 'Guante'], ['hombrera', 'Hombrera'],
   ['agujero', 'Agujero para el pie'],          // no es un elemento: lo hace montar() (base.js)
 ];
 // Cuánto de cada cosa sale en una marca (el mismo "nivel" que en los deslizadores)
@@ -42,6 +43,7 @@ function pasoMarcas(c) {
     cristales: pasoCristales, setas: pasoSetas, raices: pasoRaices, tentaculos: pasoTentaculos,
     calavera: pasoCalaveras, columna: pasoColumna, escombros: pasoEscombros, lapidas: pasoLapidas,
     armas: pasoArmas, barriles: pasoBarriles, cajas: pasoCajas, cofre: pasoCofres, muro: pasoMuro,
+    pelota: pasoDeporte, casco: pasoDeporte, guante: pasoDeporte, hombrera: pasoDeporte,
   };
   const { H, ks, mm } = c;
   for (const m of marcas) {
@@ -51,6 +53,7 @@ function pasoMarcas(c) {
     // el hueco del borde es siempre el de la marca y no hay límite de objetos grandes
     const sub = Object.create(c);
     sub.poner = sub.ponerFijo = (tipo, pieza) => piezas.push([tipo, pieza]);
+    sub.ponerJuntas = (lista) => piezas.push(...lista);      // (las armas y los cofres se ponen así)
     sub.ocupado = [];
     sub.avisos = [];
     sub.cupo = 9;
@@ -82,6 +85,10 @@ function pasoMarcas(c) {
     const cabe = Math.max(0, c.Rt - 0.3 - radioPieza);
     if (radioPieza < c.Rt * 0.5 && s.d > cabe) { s.x *= cabe / s.d; s.y *= cabe / s.d; }   // (un muro largo, no)
     const dx = s.x - (b.min[0] + b.max[0]) / 2, dy = s.y - (b.min[1] + b.max[1]) / 2;
-    for (const [tipo, pieza] of piezas) c.poner(tipo, pieza.translate([dx, dy, 0]));
+    // todo sube junto según el terreno de la marca (si no, en un desnivel una pieza podría quedarse
+    // en el aire); el muro no, que es largo y cada ladrillo sigue el terreno
+    const movidas = piezas.map(([tipo, pieza]) => [tipo, pieza.translate([dx, dy, 0])]);
+    if (m.tipo === 'muro') for (const [tipo, pieza] of movidas) c.poner(tipo, pieza);
+    else c.ponerJuntas(movidas, [s.x, s.y]);
   }
 }

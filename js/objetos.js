@@ -290,6 +290,7 @@ function pasoHierba(c) {
   const { N, H, Rt, k, mm, poner } = c;
   for (let i = 0; i < Math.round([0, 8, 16, 28][N.hierba] * k); i++) {
     const [x, y] = c.enBorde(entre(0, 360), Rt * Math.sqrt(entre(0.2, 0.92)));
+    if ((c.sitiosOcupados || []).some(([ox, oy, r]) => Math.hypot(x - ox, y - oy) < r)) continue;   // no a través de un casco...
     poner('hierba', c.mata(entre(0.13, 0.22) * mm).translate([x, y, H]));
   }
 }

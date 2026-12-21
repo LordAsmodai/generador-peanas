@@ -25,6 +25,10 @@ const ELEMENTOS = [
   ['barriles',   'Barriles',          0],
   ['cajas',      'Cajas',             0],
   ['cofre',      'Cofres',            0],
+  ['pelota',     'Pelota con pinchos', 0],
+  ['casco',      'Casco',             0],
+  ['guante',     'Guante',            0],
+  ['hombrera',   'Hombrera',          0],
 ];
 
 // Atajos: cada ambiente pone suelo, textura y elementos de golpe
@@ -41,6 +45,7 @@ const AMBIENTES = {
   batalla:    { suelo: 'tierra', textura: 'erosionada', e: { armas: 3, calavera: 2, escombros: 1, rocas: 1 } },
   abismo:     { suelo: 'roca',   textura: 'erosionada', e: { tentaculos: 2, rocas: 2, cristales: 1, charco: 1 } },
   tesoro:     { suelo: 'losas',  textura: 'picada',     e: { cofre: 2, calavera: 1, columna: 1, rocas: 1 } },
+  estadio:    { suelo: 'cesped', textura: 'rugosa',     e: { pelota: 1, casco: 1, guante: 1, hierba: 1 } },
 };
 const NIVELES = ['no', 'poco', 'medio', 'mucho'];
 
@@ -84,6 +89,7 @@ const COLORES = {
   suelo_lava: 0x2e2628, lava: 0xff6a1a, suelo_cesped: 0x4d6b2e, hierba: 0x74a33c,
   suelo_ciudad: 0x7f7b77, suelo_madera: 0x7b5534, suelo_nieve: 0xe6edf5,
   metal: 0x3c3f44, ladrillo: 0x9a5a45, madera: 0x8a5f37, lapida: 0x8b8695, placa: 0x4a4458, letras: 0xd9b45a, adorno: 0xb98a52,
+  cuero: 0x7a4a2b, casco: 0x9c2f2a,
 };
 const BRILLAN = new Set(['lava', 'agua', 'suelo_nieve', 'letras', 'placa']);   // estos no se oscurecen con el "lavado"
 const GRIS_RESINA = 0x8c849a;
