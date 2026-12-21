@@ -146,7 +146,7 @@ function mostrar(mesh, tamano) {
 //  lo permite (por ejemplo, abriendo el archivo con doble clic), se hace
 //  aquí mismo, como antes. Devuelve la malla y los datos para el panel.
 // =====================================================================
-let trabajador = null, nPedido = 0;
+let trabajador = null, nPedido = 0, enSegundoPlano = false;
 const pedidos = {};
 function pedirAlTrabajador(op) {
   return new Promise((ok, mal) => { const id = ++nPedido; pedidos[id] = { ok, mal }; trabajador.postMessage({ id, op }); });
@@ -162,7 +162,8 @@ const trabajadorListo = (async () => {
     trabajador.onerror = (e) => {       // si el trabajador se rompe, los encargos pendientes fallan
       for (const id in pedidos) { pedidos[id].mal(new Error(e.message || 'el trabajador falló')); delete pedidos[id]; }
     };
-    await Promise.race([pedirAlTrabajador(null), new Promise((_, mal) => setTimeout(() => mal(new Error('no responde')), 30000))]);
+    await pedirAlTrabajador(null);        // "¿estás listo?" (la primera vez descarga las librerías)
+    enSegundoPlano = true;
     return true;
   } catch (e) {
     console.warn('Sin segundo plano, se calcula en la página:', e);
@@ -171,7 +172,10 @@ const trabajadorListo = (async () => {
   }
 })();
 async function crearPeana(op) {
-  if (await trabajadorListo) return pedirAlTrabajador(op);
+  // si el trabajador tarda en arrancar (primera visita, internet lento), espera hasta 30 s; si no, se
+  // hace aquí esta vez, y en cuanto el trabajador esté listo se le pasan las siguientes
+  if (!enSegundoPlano) await Promise.race([trabajadorListo, new Promise((r) => setTimeout(r, 30000))]);
+  if (enSegundoPlano) return pedirAlTrabajador(op);
   // Aquí mismo. Motor nuevo cada vez: así se libera la memoria. Abierta desde un servidor (web o
   // pruebas), el motor se carga de manifold.wasm, al lado de la página; con doble clic, de internet.
   const local = location.protocol !== 'file:';
