@@ -116,7 +116,9 @@ function sueloIndustrial(c) {
   if (rejilla) {                                         // tuberías por debajo de la rejilla
     for (let t = 0, nt = entero(1, 2); t < nt; t++) {
       const r = entre(0.26, 0.32), d = entre(-Rt * 0.5, Rt * 0.5), a = g + (t ? 90 : 0) + entre(-8, 8);
-      poner('metal', M.cylinder(Rt * 2.2, r, r, 16, true).rotate([0, 90, a]).translate([Math.cos((a + 90) * Math.PI / 180) * d, Math.sin((a + 90) * Math.PI / 180) * d, H + r - 0.15]));
+      let tubo = M.cylinder(Rt * 2.2, r, r, 16, true).rotate([0, 90, a]).translate([Math.cos((a + 90) * Math.PI / 180) * d, Math.sin((a + 90) * Math.PI / 180) * d, H + r - 0.15]);
+      if (c.zonaCS) tubo = tubo.intersect(M.extrude(c.zonaCS, 20).translate([0, 0, H - 5]));   // con dos suelos, solo en su lado
+      if (!tubo.isEmpty()) poner('metal', tubo);
     }
   }
 }

@@ -67,7 +67,8 @@ function crearContexto(op, wasm) {
   // Igual, pero sin subir nunca al desnivel (la vía de mina va siempre por el suelo)
   c.ponerFijo = (tipo, m) => { (c.grupos[tipo] ??= []).push(m); };
   // Altura de arriba del suelo, más o menos (las capas continuas abultan más que las losas)
-  c.altoSuelo = { roca: 1.4, nieve: 1.6, cesped: 1.0, liso: 0, chapas: 0.75, rejilla: 0.95 }[op.suelo] ?? c.S + 0.3;
+  c.altoDe = (s) => ({ roca: 1.4, nieve: 1.6, cesped: 1.0, liso: 0, chapas: 0.75, rejilla: 0.95 }[s] ?? c.S + 0.3);
+  c.altoSuelo = c.altoDe(op.suelo);
   // a qué altura se apoyan los objetos sueltos: en los suelos planos de metal, encima; en los
   // demás, un poco hundidos en el suelo (que sube y baja)
   c.nivelApoyo = c.H + (op.suelo === 'chapas' || op.suelo === 'rejilla' ? c.altoSuelo - 0.12 : c.altoSuelo * 0.4 - 0.2);

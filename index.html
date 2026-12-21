@@ -39,6 +39,7 @@
         <option value="abismo">Abismo (tentáculos)</option>
         <option value="tesoro">Cámara del tesoro</option>
         <option value="templo">Templo industrial (gótico)</option>
+        <option value="santuario">Santuario (baldosas con flor de lis)</option>
         <option value="estadio">Estadio (fútbol de fantasía)</option>
       </select>
     </label>
@@ -65,12 +66,33 @@
         <option value="cesped">Césped</option>
         <option value="ciudad">Calle empedrada</option>
         <option value="madera">Tablones de madera</option>
+        <option value="hexagonos">Baldosas hexagonales</option>
+        <option value="ladrillos">Ladrillos</option>
         <option value="nieve">Nieve</option>
         <option value="chapas">Chapas industriales</option>
         <option value="rejilla">Rejilla metálica</option>
         <option value="liso">Lisa (sin decoración)</option>
       </select>
     </label>
+    <label class="fila" title="Una flor de lis en relieve en cada baldosa hexagonal">Flor de lis en las baldosas <input id="florBaldosas" type="checkbox"></label>
+    <label class="fila" title="Otro suelo en un lado de la peana, separado por una franja de piedra">Segunda zona
+      <select id="zona">
+        <option value="no" selected>No</option>
+        <option value="lado">En un lado</option>
+        <option value="mitad">Mitad y mitad</option>
+      </select>
+    </label>
+    <label class="fila">Suelo de la zona <select id="suelo2"></select></label>
+    <label class="fila" title="Texto en relieve sobre la franja de piedra (opcional)">Texto de la franja <input id="franjaTexto" maxlength="30" placeholder="(sin texto)" autocomplete="off"></label>
+    <label class="fila" title="Un disco con la flor de lis en el centro del suelo">Medallón central <input id="medallon" type="checkbox"></label>
+    <label class="fila" title="Un anillo más alto alrededor del borde, liso o con un texto que da la vuelta">Aro en el borde
+      <select id="aro">
+        <option value="no" selected>No</option>
+        <option value="liso">Aro liso</option>
+        <option value="texto">Aro con inscripción</option>
+      </select>
+    </label>
+    <label class="fila">Inscripción <input id="aroTexto" maxlength="60" value="FIDES ET HONOR" autocomplete="off"></label>
     <label class="fila">Textura de la piedra
       <select id="textura">
         <option value="lisa">Lisa</option>
@@ -86,6 +108,7 @@
         <option value="roca">Roca elevada</option>
         <option value="escalon">Un escalón</option>
         <option value="escalones">Dos escalones</option>
+        <option value="arco">Escalones en arco</option>
       </select>
     </label>
     <label class="fila">Bordes desgastados <input id="desgaste" type="checkbox" checked></label>
@@ -231,6 +254,7 @@
 <script src="js/objetos.js"></script>
 <script src="js/deporte.js"></script>
 <script src="js/imperial.js"></script>
+<script src="js/templo.js"></script>
 <script src="js/marcas.js"></script>
 <script src="js/placa.js"></script>
 <script src="kit/indice.js"></script>

@@ -80,12 +80,15 @@ const TIPOS_SUELO = {
   tierra:    { lado: 4.2, junta: 0.17, alto: [0.45, 0.6], grieta: 0.25, redondeo: 0.1, rugoso: 0.18, inclina: 0.02 },
   lava:      { lado: 5.5, junta: 0.65, alto: [0.8, 1.3], grieta: 0.3, redondeo: 0.45, rugoso: 0.15, inclina: 0.05 },
   ciudad:    { patron: 'rect',   ancho: 0.21, fondo: 0.14, junta: 0.2, alto: [0.45, 0.6], grieta: 0.15, redondeo: 0.15, rugoso: 0.05, inclina: 0.02 },
+  ladrillos: { patron: 'rect',   ancho: 0.24, fondo: 0.12, junta: 0.22, alto: [0.45, 0.55], grieta: 0.06, redondeo: 0.12, rugoso: 0.04, inclina: 0.015 },
+  hexagonos: { patron: 'hex', junta: 0.3, alto: [0.5, 0.56], grieta: 0.12, redondeo: 0.15, rugoso: 0.03, inclina: 0.006 },
   madera:    { patron: 'tablas', ancho: 0.18, junta: 0.22, alto: [0.5, 0.6], grieta: 0, redondeo: 0.06, rugoso: 0, inclina: 0.01, veta: true },
 };
 
 function pasoSuelo(c) {
   const { M, CS, op, H, E, Rt, k, ks, mm, semR, finoTex, poner, tipoSuelo } = c;
   const esLava = op.suelo === 'lava';
+  if (op.zona && op.zona !== 'no' && !c.enZona) { sueloConZona(c); return; }   // dos suelos (templo.js)
   if (op.suelo === 'liso') return;                       // peana lisa: arriba plano, sin suelo
   if (op.suelo === 'chapas' || op.suelo === 'rejilla') { sueloIndustrial(c); return; }   // imperial.js
 
@@ -93,6 +96,7 @@ function pasoSuelo(c) {
   function capa(tipo, alto, relieve, conGrietas = false, quitarHueco = true) {
     let cs = CS.circle(Rt + 1, 96);
     if (c.hueco && quitarHueco) cs = cs.subtract(c.hueco);
+    else if (c.zonaCS) cs = cs.intersect(c.zonaCS);       // con dos suelos, solo en su lado
     if (conGrietas) for (let i = 0; i < 5 * k; i++)
       cs = cs.subtract(new CS(grieta(c, entre(-Rt, Rt) * 0.7, entre(-Rt, Rt) * 0.7, entre(4, 8) * ks, 0.3)));
     poner(tipo, M.extrude(cs, alto + E).translate([0, 0, H - E]).refineToLength(finoTex).warp(v => {
@@ -114,6 +118,7 @@ function pasoSuelo(c) {
     capa(tipoSuelo, 0.35, (x, y) => 0.3 * fbm(x * 0.3, y * 0.3, 0, semR) + 0.05 * fbm(x * 3, y * 3, 2, semR + 4) + 0.2);
     for (let i = 0; i < 24 * k; i++) {
       const [x, y] = c.enBorde(entre(0, 360), Rt * Math.sqrt(entre(0.02, 0.92)));
+      if (c.fueraZona?.(x, y)) continue;
       poner('hierba', c.mata(entre(0.07, 0.12) * mm).translate([x, y, H]));
     }
     return;
@@ -129,7 +134,7 @@ function pasoSuelo(c) {
   if (esLava) capa('lava', 0.15, (x, y) => 0.07 * Math.sin((x * 0.9 + 1.5 * fbm(x * 0.25, y * 0.25, 0, semR + 11)) * Math.PI * 1.3)
                                         + 0.04 * fbm(x * 1.5, y * 1.5, 1, semR + 12) + 0.05, false, false);
   // Calle: una rejilla de alcantarilla
-  if (op.suelo === 'ciudad') {
+  if (op.suelo === 'ciudad' && !c.zonaCS) {
     const g = 0.25 * mm, giro = entre(0, 90);            // rejilla de 25 cm
     const [gx, gy] = c.enBorde(entre(0, 360), Rt * 0.42);
     c.anadirHueco(CS.square([g, g], true).rotate(giro).translate([gx, gy]));
@@ -147,6 +152,13 @@ function pasoSuelo(c) {
         const x0 = fx * A + off, y0 = fy * F;
         celdas.push({ p: [x0 + A / 2, y0 + F / 2], poli: [[x0, y0], [x0 + A, y0], [x0 + A, y0 + F], [x0, y0 + F]] });
       }
+    }
+  } else if (T.patron === 'hex') {                 // baldosas hexagonales de unos 34 cm
+    const r = Math.max(2.4, 0.17 * mm), w = Math.sqrt(3) * r, n = Math.ceil(Rt / (1.5 * r)) + 1;
+    for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) {
+      const x = w * (i + (j & 1) / 2), y = 1.5 * r * j, poli = [];
+      for (let k = 0; k < 6; k++) { const a = Math.PI / 6 + k * Math.PI / 3; poli.push([x + Math.cos(a) * r, y + Math.sin(a) * r]); }
+      celdas.push({ p: [x, y], poli, hex: r });
     }
   } else if (T.patron === 'tablas') {              // tablones largos con cortes al azar
     const A = T.ancho * mm, n = Math.ceil(Rt / A) + 1;
@@ -173,7 +185,7 @@ function pasoSuelo(c) {
       if (poli) celdas.push({ p, poli });
     }
   }
-  for (const { p, poli, tabla } of celdas) {
+  for (const { p, poli, tabla, hex } of celdas) {
     // ¿la celda toca el círculo de la peana?
     const xs = poli.map(q => q[0]), ys = poli.map(q => q[1]);
     const cx = Math.max(Math.min(...xs), Math.min(0, Math.max(...xs))), cy = Math.max(Math.min(...ys), Math.min(0, Math.max(...ys)));
@@ -210,6 +222,16 @@ function pasoSuelo(c) {
         }
       });
     poner(tipoSuelo, losa);
+    if (hex && op.florBaldosas && cs.area() > hex * hex * 1.4) {
+      // flor de lis en relieve en el centro de la baldosa (imperial.js); sube con ella si hay escalón
+      const fl = florDeLis(c, hex * 1.25), b = fl.bounds();
+      const f = fl.translate([p[0], p[1] - (b.max[1] - b.min[1]) / 2]).intersect(cs.offset(-0.4));
+      if (!f.isEmpty()) {
+        const bb = losa.boundingBox();
+        const sube = c.alt && c.elevarSuelo ? c.alt((bb.min[0] + bb.max[0]) / 2, (bb.min[1] + bb.max[1]) / 2) || 0 : 0;
+        c.ponerFijo('flor_suelo', M.extrude(f, 0.5).translate([0, 0, H + h - 0.2 + sube]));
+      }
+    }
     if (tabla) {                            // dos clavos en cada punta de la tabla
       const [x0, y0, largo, A] = tabla;
       for (const nx of [x0 + 0.7, x0 + largo - 0.7]) for (const ny of [y0 + A * 0.3, y0 + A * 0.7])

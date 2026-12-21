@@ -49,6 +49,8 @@ const AMBIENTES = {
   abismo:     { suelo: 'roca',   textura: 'erosionada', e: { tentaculos: 2, rocas: 2, cristales: 1, charco: 1 } },
   tesoro:     { suelo: 'losas',  textura: 'picada',     e: { cofre: 2, calavera: 1, columna: 1, rocas: 1 } },
   templo:     { suelo: 'chapas', textura: 'rugosa',     e: { velas: 1, sello: 1, emblema: 1, calavera: 1, escombros: 1 } },
+  santuario:  { suelo: 'hexagonos', textura: 'lisa',  e: { velas: 1, sello: 1 },
+                o: { florBaldosas: true, zona: 'lado', suelo2: 'ladrillos', franjaTexto: 'PAX', aro: 'no', medallon: false } },
   estadio:    { suelo: 'cesped', textura: 'rugosa',     e: { pelota: 1, casco: 1, guante: 1, hierba: 1 } },
 };
 const NIVELES = ['no', 'poco', 'medio', 'mucho'];
@@ -94,6 +96,7 @@ const COLORES = {
   suelo_ciudad: 0x7f7b77, suelo_madera: 0x7b5534, suelo_nieve: 0xe6edf5,
   metal: 0x3c3f44, ladrillo: 0x9a5a45, madera: 0x8a5f37, lapida: 0x8b8695, placa: 0x4a4458, letras: 0xd9b45a, adorno: 0xb98a52,
   cuero: 0x7a4a2b, casco: 0x9c2f2a, suelo_chapas: 0x5d6068, suelo_rejilla: 0x5d6068,
+  suelo_hexagonos: 0xcfc3a4, suelo_ladrillos: 0x9a4f3c, flor_suelo: 0xc9a43a, marco: 0x6e7078,
   cera: 0xe2d8bd, llama: 0xffb040, sello: 0x9a1f22, pergamino: 0xd8c49a,
 };
 const BRILLAN = new Set(['lava', 'agua', 'suelo_nieve', 'letras', 'placa', 'llama']);   // estos no se oscurecen con el "lavado"
@@ -300,6 +303,10 @@ function actualizarAdornos() {
 }
 actualizarAdornos();
 
+// el suelo de la segunda zona: los mismos que el principal
+for (const o of $('suelo').options) $('suelo2').add(new Option(o.text, o.value));
+$('suelo2').value = 'ladrillos';
+
 function leerOpciones() {
   const elementos = {};
   for (const [id] of ELEMENTOS) elementos[id] = Number($('e_' + id).value);
@@ -309,18 +316,21 @@ function leerOpciones() {
            placa: $('placa').value, nombre: $('nombre').value.trim(), titulo: $('titulo').value.trim(), estiloPlaca: $('estiloPlaca').value,
            letra: $('letra').value, ladoPlaca: $('ladoPlaca').value, marcas: marcas.map(m => ({ ...m })),
            dorsal: $('dorsal').value.replace(/\D/g, '').slice(0, 3), dorsalSitio: $('dorsalSitio').value, agujero: $('agujero').value, simbolo: $('simbolo').value,
+           florBaldosas: $('florBaldosas').checked, zona: $('zona').value, suelo2: $('suelo2').value, franjaTexto: $('franjaTexto').value.trim(),
+           medallon: $('medallon').checked, aro: $('aro').value, aroTexto: $('aroTexto').value.trim(),
            adorno1: $('adorno1').value, version1: Number($('version1').value) || 0,
            adorno2: $('adorno2').value, version2: Number($('version2').value) || 0,
            semilla: Math.max(1, Number($('semilla').value) || 1), elementos };
 }
 const ponerNivel = (id, v) => { $('e_' + id).value = v; $('n_' + id).textContent = NIVELES[v]; };
 function ponerOpciones(o) {
-  for (const id of ['tamano', 'escala', 'suelo', 'detalle', 'textura', 'desnivel', 'placa', 'nombre', 'titulo', 'estiloPlaca', 'letra', 'ladoPlaca'])
+  for (const id of ['tamano', 'escala', 'suelo', 'detalle', 'textura', 'desnivel', 'placa', 'nombre', 'titulo', 'estiloPlaca', 'letra', 'ladoPlaca',
+                    'zona', 'suelo2', 'franjaTexto', 'aro', 'aroTexto'])
     if (o[id] !== undefined) $(id).value = o[id];
   $('dorsal').value = o.dorsal || ''; $('dorsalSitio').value = o.dorsalSitio || 'canto'; $('agujero').value = o.agujero || ''; $('simbolo').value = o.simbolo || '';
   if (!LETRAS_PLACA[o.letra]) $('letra').value = 'sans';     // una letra que en esta copia no está
   $('iman').value = o.iman || '0';
-  for (const id of ['desgaste', 'hueca', 'tapa']) $(id).checked = !!o[id];
+  for (const id of ['desgaste', 'hueca', 'tapa', 'florBaldosas', 'medallon']) $(id).checked = !!o[id];
   $('semilla').value = o.semilla || 1;
   for (const [id] of ELEMENTOS) ponerNivel(id, o.elementos?.[id] ?? 0);
   actualizarAdornos();
@@ -333,6 +343,10 @@ function ponerOpciones(o) {
 // Con "solo tapa" no hay imán ni hueco debajo
 function actualizarBloqueos() {
   $('iman').disabled = $('hueca').disabled = $('tapa').checked;
+  const conZona = $('zona').value !== 'no';
+  $('suelo2').disabled = $('franjaTexto').disabled = !conZona;
+  $('florBaldosas').disabled = !($('suelo').value === 'hexagonos' || (conZona && $('suelo2').value === 'hexagonos'));
+  $('aroTexto').disabled = $('aro').value !== 'texto';
   const sinPlaca = $('placa').value === 'no', soloLetras = $('placa').value === 'canto';
   for (const id of ['nombre', 'ladoPlaca']) $(id).disabled = sinPlaca;
   const conDorsal = /\d/.test($('dorsal').value);
@@ -391,6 +405,10 @@ function aplicarAmbiente(nombre) {
   const a = AMBIENTES[nombre];
   if (!a) return;
   $('suelo').value = a.suelo; $('textura').value = a.textura;
+  // las opciones de templo vuelven a como salen de fábrica, salvo las que pida el ambiente
+  for (const [id, v] of Object.entries({ florBaldosas: false, zona: 'no', medallon: false, aro: 'no', ...a.o })) {
+    if ($(id).type === 'checkbox') $(id).checked = v; else $(id).value = v;
+  }
   for (const [id] of ELEMENTOS) ponerNivel(id, a.e[id] ?? 0);
 }
 

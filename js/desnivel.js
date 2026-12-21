@@ -33,8 +33,48 @@ function pasoDesnivel(c) {
     c.poner('escalon', peña);
     c.elevarSuelo = false;                                  // el suelo queda debajo; sólo suben los objetos
     c.alt = (x, y) => {
+      if (c.radioDentro && Math.hypot(x, y) > c.radioDentro) return 0;   // encima del aro no hay escalón
       const dx = x - cx, dy = y - cy;
       return Math.hypot(dx, dy) < radio(Math.atan2(dy, dx)) - 0.8 ? hp : 0;
+    };
+    return;
+  }
+
+  if (op.desnivel === 'arco') {
+    // Escalones en arco: tres gradas bajas en curva que suben hacia un lado del fondo,
+    // como un trozo de escalinata redonda
+    const n = 3, hp = Math.max(0.9, 0.07 * mm);
+    const [px, py] = c.enBorde(entre(55, 125), Rt * 1.2);   // centro de los arcos, fuera de la peana
+    const R = (i) => Rt * (0.82 - 0.2 * i);
+    const piedra = Math.max(2.2, 0.3 * mm);
+    for (let i = 0; i < n; i++) {
+      const arriba = H + (i + 1) * hp + (capaContinua ? 0.5 : 0.3), alto = arriba - (H - E);
+      const zona = CS.circle(c.radioDentro ?? Rt + 1, 96).intersect(CS.circle(R(i), 160).translate([px, py]));
+      if (zona.isEmpty()) continue;
+      let esc = M.extrude(zona, alto).translate([0, 0, H - E]);
+      // juntas en la cara curva: una horizontal por hilada y verticales a matajunta
+      const juntas = [];
+      for (let fila = 0; fila <= i; fila++) {
+        const z0 = H + fila * hp, dA = piedra / R(i), off = (fila % 2) * dA / 2;
+        juntas.push(M.extrude(CS.circle(R(i) + 0.3, 160).subtract(CS.circle(R(i) - 0.3, 160)), 0.3).translate([px, py, z0 + hp - 0.15]));
+        for (let t = off; t < Math.PI * 2; t += dA) {
+          const x = px + Math.cos(t) * R(i), y = py + Math.sin(t) * R(i);
+          if (Math.hypot(x, y) < Rt + 1) juntas.push(M.cube([0.6, 0.3, hp], true).rotate([0, 0, t * 180 / Math.PI]).translate([x, y, z0 + hp / 2]));
+        }
+      }
+      esc = esc.subtract(M.union(juntas));
+      if (capaContinua) esc = esc.refineToLength(Math.max(finoTex * 1.6, 0.35)).warp(v => {
+        if (v[2] > arriba - 0.01) v[2] += 0.15 * fbm(v[0] * 0.4, v[1] * 0.4, 0, semR + 210) + c.textura(v[0], v[1], 0);
+      });
+      c.poner('escalon', esc);
+    }
+    c.elevarSuelo = !capaContinua;
+    c.alt = (x, y) => {
+      if (c.radioDentro && Math.hypot(x, y) > c.radioDentro) return 0;   // encima del aro no hay escalón
+      const d = Math.hypot(x - px, y - py);
+      let h = 0;
+      for (let i = 0; i < n; i++) if (d < R(i) - 0.5) h = (i + 1) * hp;
+      return h;
     };
     return;
   }
@@ -51,7 +91,7 @@ function pasoDesnivel(c) {
     const x0 = d0 + i * fondo;
     const arriba = H + (i + 1) * hp + (capaContinua ? 0.5 : 0.3), alto = arriba - (H - E);
     // se construye mirando hacia +x y luego se gira
-    const zona = CS.circle(Rt + 1, 96).rotate(-a).intersect(CS.square([Rt * 3, Rt * 3]).translate([x0, -Rt * 1.5]));
+    const zona = CS.circle(c.radioDentro ?? Rt + 1, 96).rotate(-a).intersect(CS.square([Rt * 3, Rt * 3]).translate([x0, -Rt * 1.5]));
     if (zona.isEmpty()) continue;
     let esc = M.extrude(zona, alto).translate([0, 0, H - E]);
     // juntas de los sillares en la cara de delante: verticales a matajunta y una horizontal por escalón
@@ -70,6 +110,7 @@ function pasoDesnivel(c) {
   }
   c.elevarSuelo = !capaContinua;                            // las losas suben y forman la terraza
   c.alt = (x, y) => {
+    if (c.radioDentro && Math.hypot(x, y) > c.radioDentro) return 0;   // encima del aro no hay escalón
     const d = x * ux + y * uy;
     let h = 0;
     for (let i = 0; i < n; i++) if (d > d0 + i * fondo + 0.5) h = (i + 1) * hp;
