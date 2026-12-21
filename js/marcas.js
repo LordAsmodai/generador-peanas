@@ -14,6 +14,7 @@ const MARCABLES = [
   ['raices', 'Raíz'], ['tentaculos', 'Tentáculos'], ['calavera', 'Calavera'], ['columna', 'Columna rota'],
   ['escombros', 'Escombros'], ['lapidas', 'Lápida'], ['armas', 'Arma clavada'], ['barriles', 'Barril'],
   ['cajas', 'Caja'], ['cofre', 'Cofre'], ['muro', 'Muro de ladrillo'],
+  ['agujero', 'Agujero para el pie'],          // no es un elemento: lo hace montar() (base.js)
 ];
 // Cuánto de cada cosa sale en una marca (el mismo "nivel" que en los deslizadores)
 const NIVEL_MARCA = { cristales: 2, setas: 2 };
@@ -28,6 +29,7 @@ function sitioMarca(c, m) {
 
 function pasoReservarMarcas(c) {
   for (const m of c.op.marcas || []) {
+    if (m.tipo === 'agujero') continue;
     const s = sitioMarca(c, m);
     if (s.d > c.Rt * 0.45) c.ocupado.push([s.ang, 30]);   // solo las de cerca del borde quitan sitio en el borde
   }

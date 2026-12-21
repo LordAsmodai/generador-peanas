@@ -8,7 +8,7 @@ h1 { font-size:18px; margin:0 0 14px; }
 h2 { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--suave); margin:20px 0 8px; font-weight:600; }
 h2 small { text-transform:none; letter-spacing:0; font-weight:400; }
 label.fila { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:6px 0; }
-select, input[type=number], input:not([type]) { background:#1b1a1f; color:var(--texto); border:1px solid var(--borde); border-radius:6px; padding:6px 8px; font:inherit; }
+select, input[type=number], input:not([type]), textarea { background:#1b1a1f; color:var(--texto); border:1px solid var(--borde); border-radius:6px; padding:6px 8px; font:inherit; }
 select { min-width:140px; }
 select:disabled { opacity:.45; }
 #semilla { width:110px; }
@@ -18,6 +18,9 @@ select:disabled { opacity:.45; }
 input[type=range] { width:100%; accent-color:var(--acento); }
 .botones { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; }
 .linea { display:flex; gap:6px; margin:6px 0; }
+textarea { width:100%; box-sizing:border-box; resize:vertical; font-size:13px; line-height:1.4; }
+textarea::placeholder { color:var(--suave); }
+.linea label.mini { flex:1; display:flex; align-items:center; gap:6px; font-size:13px; color:var(--suave); }
 .linea > select, .linea > input { flex:1; min-width:0; }
 button { font:inherit; padding:9px 10px; border-radius:8px; border:1px solid var(--borde); background:#36333d; color:var(--texto); cursor:pointer; }
 button:hover { background:#423e4a; }

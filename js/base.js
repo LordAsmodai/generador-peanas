@@ -205,10 +205,31 @@ function crearContexto(op, wasm) {
 // se colocan en lo que queda.
 const PASOS = [];   // se rellena al final (cuando ya están cargados todos los archivos)
 function generar(op, wasm) {
-  const c = crearContexto(op, wasm);
+  const c = crearContexto(conDorsal(op), wasm);      // con dorsal en la placa, el número va delante del nombre
   if (op.placa === 'suelta') return generarPlacaSuelta(c);   // solo la placa con nombre (placa.js)
   for (const paso of PASOS) paso(c);
   return montar(c);
+}
+
+// Generar y dejarla lista para enseñar y guardar (lo usan la página y el trabajador de segundo plano)
+function generarLista(op, wasm) {
+  let { peana, tipoDe, avisos } = generar(op, wasm);
+  // Si algún adorno ha quedado flotando sin tocar la peana, se quita (solo se queda la pieza grande)
+  const trozos = peana.decompose();
+  const sueltos = trozos.length - 1;
+  let volSuelto = 0;
+  if (sueltos > 0) {
+    const grande = trozos.reduce((a, b) => (b.volume() > a.volume() ? b : a));
+    volSuelto = peana.volume() - grande.volume();
+    peana = grande;
+  }
+  const m = peana.getMesh();
+  // copias de los datos (los originales viven dentro del motor, que se tira al acabar)
+  const mesh = { numProp: m.numProp, vertProperties: m.vertProperties.slice(), triVerts: m.triVerts.slice(),
+                 runIndex: m.runIndex.slice(), runOriginalID: m.runOriginalID.slice() };
+  const b = peana.boundingBox();
+  return { mesh, tipoDe, avisos, sueltos, volSuelto, vol: peana.volume(), numTri: peana.numTri(),
+           caja: { min: [...b.min], max: [...b.max] } };
 }
 
 function montar(c) {
@@ -242,6 +263,16 @@ function montar(c) {
   for (const [tipo, m] of c.fuera) partes.push(marcar(m, tipo));
   let peana = M.union(partes);
   if (imD) peana = peana.subtract(M.cylinder(imG + 0.3, imD / 2 + 0.15, imD / 2 + 0.15, 48).translate([0, 0, -0.01]));
+  // Agujero para fijar la figura con un alambre: en el centro o donde se haya marcado.
+  // Atraviesa lo que haya encima y baja hasta 0,8 mm del fondo (si hay imán, llega hasta él)
+  if (op.agujero) {
+    const r = (Number(op.agujero) + 0.15) / 2;               // un poco de holgura para el alambre
+    const sitios = (op.marcas || []).filter(m => m.tipo === 'agujero');
+    for (const m of sitios.length ? sitios : [{ x: 0, y: 0 }]) {
+      const d = Math.hypot(m.x, m.y), lim = Rt - r - 0.8, f = d > lim ? lim / d : 1;
+      peana = peana.subtract(marcar(M.cylinder(80, r, r, 24), 'peana').translate([m.x * f, m.y * f, op.tapa ? -1 : 0.8]));
+    }
+  }
   if (op.tapa) peana = peana.translate([0, 0, -(H - grosorTapa)]);
   return { peana, tipoDe, avisos: [...new Set(c.avisos)] };
 }

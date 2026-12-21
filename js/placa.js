@@ -41,14 +41,40 @@ function cargarScript(ruta) {
 // Antes de generar: carga la letra elegida si aún no está
 async function prepararLetra(op) {
   const l = LETRAS_PLACA[op.letra];
-  if (op.placa === 'no' || !l || FUENTES_PLACA[op.letra]) return;
+  if ((op.placa === 'no' && !op.dorsal) || !l || FUENTES_PLACA[op.letra]) return;
   await cargarScript('fuentes/' + l[1] + '.js');
 }
 
+// Una fuente lista para dibujar: sus datos (con las tildes que falten) y cómo sacar el contorno
+// de una letra (lo mismo que hace three.js con sus fuentes, escrito aquí para poder usarlo
+// también en el trabajador de segundo plano, que no tiene la parte de fuentes de three.js)
 const fuentesListas = {};
 function fuentePlaca(nombre) {
   const datos = FUENTES_PLACA[nombre] || FUENTES_PLACA.sans;
-  return fuentesListas[nombre] ??= new FuenteTHREE(completarAcentos(datos));
+  return fuentesListas[nombre] ??= { data: completarAcentos(datos), generateShapes(ch, tam) { return formasLetra(this.data, ch, tam); } };
+}
+function formasLetra(datos, ch, tam) {
+  const glifo = datos.glyphs[ch] || datos.glyphs['?'], e = tam / (datos.resolution || 1000);
+  const camino = new THREE.ShapePath(), o = glifo?.o ? glifo.o.split(' ') : [];
+  const n = () => Number(o[i++]) * e;
+  let i = 0;
+  while (i < o.length) {
+    const a = o[i++];
+    if (a === 'm') camino.moveTo(n(), n());
+    else if (a === 'l') camino.lineTo(n(), n());
+    else if (a === 'q') { const x = n(), y = n(), x1 = n(), y1 = n(); camino.quadraticCurveTo(x1, y1, x, y); }
+    else if (a === 'b') { const x = n(), y = n(), x1 = n(), y1 = n(), x2 = n(), y2 = n(); camino.bezierCurveTo(x1, y1, x2, y2, x, y); }
+  }
+  return camino.toShapes();
+}
+
+// Dorsal (número del jugador): delante del nombre en la placa, o en el canto, enfrente de la placa
+const dorsalEnPlaca = (op) => !!op.dorsal && op.dorsalSitio === 'placa' && op.placa !== 'no' && !!op.nombre;
+function conDorsal(op) {
+  if (!dorsalEnPlaca(op)) return op;
+  const datos = FUENTES_PLACA[op.letra] || FUENTES_PLACA.sans;
+  const sep = datos.glyphs['·'] ? ' · ' : ' - ';            // el punto del medio, si la letra lo trae
+  return { ...op, nombre: op.dorsal + sep + op.nombre };
 }
 
 // Muchas fuentes de fantasía no traen tildes ni ñ. Se montan aquí (solo en memoria, el archivo
@@ -200,14 +226,14 @@ const anguloPlaca = (op) => op.ladoPlaca === 'detras' ? 90 : 270;
 // ------------------------------------------------------------------
 //  Letras en el canto de la peana
 // ------------------------------------------------------------------
-function letrasCanto(c) {
+function letrasCanto(c, texto = c.op.nombre, ang = anguloPlaca(c.op)) {
   const { M, op, H } = c;
   const alto = Math.min(3.2, H * 0.62), z0 = (H - alto) / 2;
   const rMid = radioLateral(c, z0 + alto / 2);
-  const t = textoPlano(c, op.nombre, alto, op.letra, Math.PI * rMid * 0.85);
+  const t = textoPlano(c, texto, alto, op.letra, Math.PI * rMid * 0.85);
   if (!t) return;
   const letras = M.extrude(t.cs, 0.6).translate([0, z0 + (alto - t.alto) / 2, -0.15]).refineToLength(0.35);
-  c.fuera.push(['letras', doblar(letras, anguloPlaca(op), (z) => radioLateral(c, z), rMid)]);
+  c.fuera.push(['letras', doblar(letras, ang, (z) => radioLateral(c, z), rMid)]);
 }
 
 // ------------------------------------------------------------------
@@ -264,8 +290,16 @@ function piezasPlaca(c, holgura) {
   return { placa: doblada(piezas.placa), letras: piezas.letras.length ? doblada(piezas.letras) : null };
 }
 
-// Paso del generador: letras en el canto o placa pegada a la peana
+// Paso del generador: el dorsal en el canto y el nombre (letras en el canto o placa pegada)
 function pasoPlaca(c) {
+  const { op } = c;
+  if (op.dorsal && !dorsalEnPlaca(op) && !op.tapa) {
+    const hayNombre = op.placa !== 'no' && !!op.nombre;     // con nombre, el número va al lado contrario
+    letrasCanto(c, op.dorsal, hayNombre ? (anguloPlaca(op) + 180) % 360 : 270);
+  }
+  pasoNombre(c);
+}
+function pasoNombre(c) {
   const { op, M } = c;
   if (!op.placa || op.placa === 'no' || op.placa === 'suelta' || !op.nombre) return;
   if (op.tapa) { c.avisos.push('placa-tapa'); return; }

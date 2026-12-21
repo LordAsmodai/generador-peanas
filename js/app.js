@@ -3,11 +3,6 @@
 //  THREE, OrbitControls y ModuloManifold los deja preparados index.html.
 // =====================================================================
 
-// El orden en que se construye la peana (ver base.js)
-PASOS.push(pasoCharco, pasoDesnivel, pasoSuelo, pasoReservarMarcas, pasoPared, pasoRailes, pasoColumna, pasoCristales, pasoSetas,
-  pasoRaices, pasoTentaculos, pasoCalaveras, pasoArmas, pasoRocas, pasoMuro, pasoLapidas, pasoCofres,
-  pasoEscombros, pasoBarriles, pasoCajas, pasoHierba, pasoMarcas, pasoPlaca);
-
 const $ = (id) => document.getElementById(id);
 
 // Elementos que se pueden elegir (nombre en pantalla y valor inicial)
@@ -55,6 +50,13 @@ for (const [id, nombre, ini] of ELEMENTOS) {
   fila.className = 'elem';
   fila.innerHTML = `<label for="e_${id}">${nombre}</label><input type="range" min="0" max="3" step="1" value="${ini}" id="e_${id}"><span class="nivel" id="n_${id}">${NIVELES[ini]}</span>`;
   cont.appendChild(fila);
+}
+// Al abrir, todo como viene de fábrica (al recargar, el navegador a veces recuerda a medias lo de la
+// última vez; y el enlace para compartir necesita saber cómo sale la app de fábrica)
+for (const el of document.querySelectorAll('#opciones select, #opciones input')) {
+  if (el.type === 'checkbox') el.checked = el.defaultChecked;
+  else if (el.tagName === 'SELECT') el.value = ([...el.options].find(o => o.defaultSelected) ?? el.options[0])?.value ?? '';
+  else el.value = el.defaultValue;
 }
 
 // =====================================================================
@@ -139,26 +141,45 @@ function mostrar(mesh, tamano) {
 }
 
 // =====================================================================
-//  Crear una peana (motor nuevo cada vez: así se libera la memoria)
+//  Crear una peana. Se le encarga al trabajador de segundo plano
+//  (trabajador.js) para que la ventana no se congele; si el navegador no
+//  lo permite (por ejemplo, abriendo el archivo con doble clic), se hace
+//  aquí mismo, como antes. Devuelve la malla y los datos para el panel.
 // =====================================================================
+let trabajador = null, nPedido = 0;
+const pedidos = {};
+function pedirAlTrabajador(op) {
+  return new Promise((ok, mal) => { const id = ++nPedido; pedidos[id] = { ok, mal }; trabajador.postMessage({ id, op }); });
+}
+const trabajadorListo = (async () => {
+  if (location.protocol === 'file:' || !window.Worker) return false;
+  try {
+    trabajador = new Worker('js/trabajador.js');
+    trabajador.onmessage = ({ data }) => {
+      const p = pedidos[data.id]; delete pedidos[data.id];
+      if (data.ok) p?.ok(data.r); else p?.mal(new Error(data.error));
+    };
+    trabajador.onerror = (e) => {       // si el trabajador se rompe, los encargos pendientes fallan
+      for (const id in pedidos) { pedidos[id].mal(new Error(e.message || 'el trabajador falló')); delete pedidos[id]; }
+    };
+    await Promise.race([pedirAlTrabajador(null), new Promise((_, mal) => setTimeout(() => mal(new Error('no responde')), 30000))]);
+    return true;
+  } catch (e) {
+    console.warn('Sin segundo plano, se calcula en la página:', e);
+    trabajador?.terminate(); trabajador = null;
+    return false;
+  }
+})();
 async function crearPeana(op) {
-  // Abierta desde un servidor (web o pruebas), el motor se carga de manifold.wasm, al lado de la
-  // página; con doble clic (file://) se carga de internet.
+  if (await trabajadorListo) return pedirAlTrabajador(op);
+  // Aquí mismo. Motor nuevo cada vez: así se libera la memoria. Abierta desde un servidor (web o
+  // pruebas), el motor se carga de manifold.wasm, al lado de la página; con doble clic, de internet.
   const local = location.protocol !== 'file:';
   const wasm = await ModuloManifold(local ? { locateFile: (f) => new URL(f, location.href).href } : {});
   wasm.setup();
   await prepararLetra(op);            // la letra elegida, si aún no estaba cargada
   await prepararKit(op);             // las piezas del kit de placas que hagan falta (se cargan una vez)
-  let { peana, tipoDe, avisos } = generar(op, wasm);
-  // Si algún adorno ha quedado flotando sin tocar la peana, se quita (solo se queda la pieza grande)
-  const trozos = peana.decompose();
-  let sueltos = trozos.length - 1, volSuelto = 0;
-  if (sueltos > 0) {
-    const grande = trozos.reduce((a, b) => (b.volume() > a.volume() ? b : a));
-    volSuelto = peana.volume() - grande.volume();
-    peana = grande;
-  }
-  return { peana, tipoDe, avisos, sueltos, volSuelto };
+  return generarLista(op, wasm);
 }
 
 // =====================================================================
@@ -272,6 +293,7 @@ function leerOpciones() {
            desgaste: $('desgaste').checked, desnivel: $('desnivel').value, hueca: $('hueca').checked, tapa: $('tapa').checked,
            placa: $('placa').value, nombre: $('nombre').value.trim(), titulo: $('titulo').value.trim(), estiloPlaca: $('estiloPlaca').value,
            letra: $('letra').value, ladoPlaca: $('ladoPlaca').value, marcas: marcas.map(m => ({ ...m })),
+           dorsal: $('dorsal').value.replace(/\D/g, '').slice(0, 3), dorsalSitio: $('dorsalSitio').value, agujero: $('agujero').value,
            adorno1: $('adorno1').value, version1: Number($('version1').value) || 0,
            adorno2: $('adorno2').value, version2: Number($('version2').value) || 0,
            semilla: Math.max(1, Number($('semilla').value) || 1), elementos };
@@ -280,6 +302,7 @@ const ponerNivel = (id, v) => { $('e_' + id).value = v; $('n_' + id).textContent
 function ponerOpciones(o) {
   for (const id of ['tamano', 'escala', 'suelo', 'detalle', 'textura', 'desnivel', 'placa', 'nombre', 'titulo', 'estiloPlaca', 'letra', 'ladoPlaca'])
     if (o[id] !== undefined) $(id).value = o[id];
+  $('dorsal').value = o.dorsal || ''; $('dorsalSitio').value = o.dorsalSitio || 'canto'; $('agujero').value = o.agujero || '';
   if (!LETRAS_PLACA[o.letra]) $('letra').value = 'sans';     // una letra que en esta copia no está
   $('iman').value = o.iman || '0';
   for (const id of ['desgaste', 'hueca', 'tapa']) $(id).checked = !!o[id];
@@ -296,7 +319,10 @@ function ponerOpciones(o) {
 function actualizarBloqueos() {
   $('iman').disabled = $('hueca').disabled = $('tapa').checked;
   const sinPlaca = $('placa').value === 'no', soloLetras = $('placa').value === 'canto';
-  for (const id of ['nombre', 'letra', 'ladoPlaca']) $(id).disabled = sinPlaca;
+  for (const id of ['nombre', 'ladoPlaca']) $(id).disabled = sinPlaca;
+  const conDorsal = /\d/.test($('dorsal').value);
+  $('letra').disabled = sinPlaca && !conDorsal;            // el dorsal también usa la letra elegida
+  $('dorsalSitio').disabled = sinPlaca || !conDorsal;       // sin placa, el número va en el canto
   for (const id of ['titulo', 'estiloPlaca']) $(id).disabled = sinPlaca || soloLetras;
   // los adornos solo van con las placas del kit (están hechos a su medida)
   const conKit = ($('placa').value === 'pegada' || $('placa').value === 'suelta') && $('estiloPlaca').value.startsWith('kit:');
@@ -318,11 +344,11 @@ function pedirPeana() {
     try {
       const op = leerOpciones();
       const t0 = performance.now();
-      const { peana, tipoDe, avisos, sueltos, volSuelto } = await crearPeana(op);
+      const { mesh, tipoDe, avisos, sueltos, volSuelto, vol: volumen, caja, numTri } = await crearPeana(op);
       tiposActuales = tipoDe;
-      mallaActual = peana.getMesh();
+      mallaActual = mesh;
       mostrar(mallaActual, op.tamano);
-      const vol = peana.volume() / 1000, caja = peana.boundingBox();
+      const vol = volumen / 1000;
       // lo que queda suelto se quita; si es solo polvo (menos de 0,2 mm³) no merece la pena alarmar
       const lineas = [sueltos === 0 ? '✅ Una sola pieza, lista para imprimir'
         : volSuelto < 0.2 ? '✅ Una sola pieza, lista para imprimir (se limpiaron motitas sueltas)'
@@ -334,7 +360,7 @@ function pedirPeana() {
       for (const a of avisos) if (OTROS_AVISOS[a]) lineas.push('ℹ️ ' + OTROS_AVISOS[a]);
       if (op.placa === 'suelta') lineas.push('Placa suelta: la cara de dentro encaja en el lateral de una peana de ' + op.tamano + ' mm');
       lineas.push(`Resina aprox.: <b>${vol.toFixed(1)} ml</b>`, `Alto total: ${(caja.max[2] - caja.min[2]).toFixed(1)} mm`,
-        `Triángulos: ${peana.numTri().toLocaleString('es')}`, `Generada en ${((performance.now() - t0) / 1000).toFixed(1)} s`);
+        `Triángulos: ${numTri.toLocaleString('es')}`, `Generada en ${((performance.now() - t0) / 1000).toFixed(1)} s`);
       $('info').innerHTML = lineas.join('<br>');
       aviso.style.display = 'none';
     } catch (e) {
@@ -469,8 +495,8 @@ $('lote').onclick = async () => {
       aviso.style.display = ''; aviso.innerHTML = `<span>Generando peana ${i + 1} de ${n}…</span>`;
       await new Promise(r => setTimeout(r, 20));
       const op = { ...op0, semilla: op0.semilla + i };
-      const { peana } = await crearPeana(op);
-      archivos.push({ nombre: nombreDe(op), datos: stlDe(peana.getMesh()) });
+      const { mesh } = await crearPeana(op);
+      archivos.push({ nombre: nombreDe(op), datos: stlDe(mesh) });
     }
     aviso.innerHTML = '<span>Preparando el ZIP…</span>';
     await guardarArchivo(`lote-${n}-peanas-${op0.tamano}mm-${op0.suelo}.zip`, hacerZip(archivos));
@@ -518,6 +544,99 @@ $('recetaBorrar').onclick = () => {
 };
 pintarRecetas();
 
+// =====================================================================
+//  Equipo entero: una peana por jugador, todas en un ZIP. Cada línea es
+//  "dorsal; nombre; posición" (también vale con comas o tabuladores, que
+//  es lo que sale al pegar desde una hoja de cálculo). La posición va
+//  en el título; si no se pone, se queda el título de arriba.
+// =====================================================================
+const CLAVE_EQUIPO = 'generador-peanas.equipo';
+try { $('equipoLista').value = localStorage.getItem(CLAVE_EQUIPO) || ''; } catch {}
+$('equipoLista').addEventListener('input', () => { try { localStorage.setItem(CLAVE_EQUIPO, $('equipoLista').value); } catch {} });
+function leerEquipo(texto) {
+  const jugadores = [];
+  for (const linea of texto.split(/\r?\n/)) {
+    let partes = linea.split(/\t|;|,/).map(s => s.trim()).filter(Boolean);
+    if (!partes.length) continue;
+    const m = partes[0].match(/^#?(\d{1,3})[\s.)-]+(.+)$/);  // "7 Grimgor": número y nombre juntos
+    if (m) partes.splice(0, 1, m[1], m[2]);
+    const num = partes[0].replace(/^#/, '');
+    const dorsal = /^\d{1,3}$/.test(num) ? (partes.shift(), num) : '';
+    const [nombre = '', ...resto] = partes;
+    if (nombre || dorsal) jugadores.push({ dorsal, nombre: nombre.slice(0, 24), posicion: resto.join(' ').slice(0, 30) });
+  }
+  return jugadores;
+}
+$('equipo').onclick = async () => {
+  if (ocupadoGen) return;
+  const jugadores = leerEquipo($('equipoLista').value).slice(0, 60), op0 = leerOpciones();
+  $('info').textContent = '';
+  if (!jugadores.length) { avisar('Escribe la lista de jugadores: uno por línea, "dorsal; nombre; posición".'); return; }
+  if (op0.placa === 'no' && !jugadores.some(j => j.dorsal)) { avisar('En «Placa» elige cómo poner el nombre (letras en el canto o una placa).'); return; }
+  ocupadoGen = true;
+  const archivos = [], usados = new Set();
+  try {
+    for (const [i, j] of jugadores.entries()) {
+      aviso.style.display = ''; aviso.innerHTML = '<span></span>';
+      aviso.firstChild.textContent = `Jugador ${i + 1} de ${jugadores.length}: ${j.nombre || '#' + j.dorsal}…`;
+      const op = { ...op0, nombre: j.nombre, dorsal: j.dorsal, titulo: j.posicion || op0.titulo,
+                   semilla: $('equipoIgual').checked ? op0.semilla : op0.semilla + i };
+      const { mesh } = await crearPeana(op);
+      let nombre = (j.dorsal ? j.dorsal.padStart(2, '0') + '-' : '') + limpio(j.nombre || 'jugador');
+      while (usados.has(nombre)) nombre += '-b';              // dos jugadores con el mismo nombre
+      usados.add(nombre);
+      archivos.push({ nombre: nombre + '.stl', datos: stlDe(mesh) });
+    }
+    aviso.innerHTML = '<span>Preparando el ZIP…</span>';
+    await guardarArchivo(`equipo-${jugadores.length}-jugadores-${op0.tamano}mm.zip`, hacerZip(archivos));
+    if (op0.placa === 'no') avisar('Sin placa: solo salen los dorsales en el canto.');
+  } catch (e) {
+    console.error(e); avisar('El equipo falló: ' + (e.message || e));
+  }
+  aviso.style.display = 'none';
+  ocupadoGen = false;
+};
+
+// =====================================================================
+//  Compartir: un enlace con las opciones metidas en la dirección (detrás
+//  de "#d="). Solo lleva lo que cambia respecto a como sale la app al
+//  abrirla, para que sea corto. Siempre apunta a la web pública, que es
+//  la que puede abrir cualquiera.
+// =====================================================================
+const WEB_PUBLICA = 'https://lordasmodai.github.io/generador-peanas/';
+const INICIALES = leerOpciones();          // como sale la app al abrirla
+const aTexto64 = (s) => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const deTexto64 = (s) => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (ch) => ch.charCodeAt(0)));
+function enlaceDe(op) {
+  const d = {}, e = {};
+  for (const [k, v] of Object.entries(op)) if (k !== 'elementos' && JSON.stringify(v) !== JSON.stringify(INICIALES[k])) d[k] = v;
+  for (const [k, v] of Object.entries(op.elementos)) if (v !== INICIALES.elementos[k]) e[k] = v;
+  if (Object.keys(e).length) d.elementos = e;
+  const aqui = location.hostname.endsWith('github.io') ? location.origin + location.pathname : WEB_PUBLICA;
+  return aqui + '#d=' + aTexto64(JSON.stringify(d));
+}
+function abrirEnlace() {
+  const m = location.hash.match(/^#d=([\w-]+)/);
+  if (!m) return;
+  try {
+    const d = JSON.parse(deTexto64(m[1]));
+    ponerOpciones({ ...INICIALES, ...d, elementos: { ...INICIALES.elementos, ...d.elementos } });
+  } catch (e) {
+    console.warn(e); avisar('El enlace del diseño no se pudo leer: sale la peana de siempre.');
+  }
+  history.replaceState(null, '', location.pathname + location.search);   // quitarlo de la barra: lo que cambies ya es tuyo
+}
+$('compartir').onclick = async () => {
+  const enlace = enlaceDe(leerOpciones());
+  $('enlace').value = enlace;
+  $('enlace').select();
+  try { await navigator.clipboard.writeText(enlace); $('compartir').textContent = '✅ Copiado'; }
+  catch { $('compartir').textContent = '👉 Cópialo de al lado'; }
+  setTimeout(() => { $('compartir').textContent = '🔗 Copiar enlace'; }, 2500);
+};
+$('enlace').addEventListener('focus', () => $('enlace').select());
+
+abrirEnlace();
 ajustar();
 actualizarBloqueos();
 pedirPeana();

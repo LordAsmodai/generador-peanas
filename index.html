@@ -95,13 +95,19 @@
     </label>
     <label class="fila" title="Vacía por dentro y abierta por debajo. Imprímela inclinada o con soportes">Hueca por debajo (ahorra resina) <input id="hueca" type="checkbox"></label>
     <label class="fila" title="Solo la capa decorada, de 1,2 mm, para pegarla encima de una peana que ya tengas">Solo tapa (para pegar en tu peana) <input id="tapa" type="checkbox"></label>
+    <label class="fila" title="Un taladro donde va el pie, para meter un alambre y que la figura no se despegue. Va en el centro o donde lo marques con «Marcar sitio» → «Agujero para el pie»">Agujero para fijar la figura
+      <select id="agujero">
+        <option value="" selected>Sin agujero</option>
+        <option value="1">Alambre de 1 mm</option><option value="1.5">Alambre de 1,5 mm</option><option value="2">Alambre de 2 mm</option>
+      </select>
+    </label>
     <label class="fila">Detalle
       <select id="detalle">
         <option value="normal" selected>Normal (rápido)</option><option value="alto">Alto (más lento)</option>
       </select>
     </label>
 
-    <h2>Placa con nombre</h2>
+    <h2>Nombre y dorsal</h2>
     <label class="fila">Placa
       <select id="placa">
         <option value="no" selected>Sin nombre</option>
@@ -112,6 +118,13 @@
     </label>
     <label class="fila">Nombre <input id="nombre" maxlength="24" value="Grimgor" autocomplete="off"></label>
     <label class="fila">Título <input id="titulo" maxlength="30" placeholder="(opcional)" autocomplete="off"></label>
+    <label class="fila" title="Número del jugador">Dorsal <input id="dorsal" inputmode="numeric" maxlength="3" placeholder="(sin número)" autocomplete="off"></label>
+    <label class="fila">Dorsal en
+      <select id="dorsalSitio">
+        <option value="canto" selected>El canto (enfrente del nombre)</option>
+        <option value="placa">Delante del nombre</option>
+      </select>
+    </label>
     <label class="fila">Estilo
       <select id="estiloPlaca">
         <optgroup label="Sencillas (cualquier tamaño)">
@@ -159,6 +172,14 @@
     <button id="lote" title="Misma receta, cada una distinta, todas en un ZIP">Generar lote (ZIP)</button>
   </div>
 
+  <h2>Equipo entero <small>(una peana por jugador)</small></h2>
+  <textarea id="equipoLista" rows="5" spellcheck="false" aria-label="Lista de jugadores"
+    placeholder="Un jugador por línea: dorsal; nombre; posición&#10;1; Grimgor; Blitzer&#10;2; Snorri; Lanzador&#10;(la posición sale de título; puedes pegarla de una hoja de cálculo)"></textarea>
+  <div class="linea">
+    <label class="mini" title="Todas con la misma semilla (iguales salvo el nombre); si no, cada una distinta"><input id="equipoIgual" type="checkbox"> Misma decoración</label>
+    <button id="equipo" title="Usa las opciones de arriba; cambia nombre, dorsal y título de cada uno">Generar equipo (ZIP)</button>
+  </div>
+
   <h2>Mis recetas <small>(se guardan en este navegador)</small></h2>
   <div class="linea">
     <input id="recetaNombre" placeholder="Nombre de la receta" maxlength="60">
@@ -168,6 +189,12 @@
     <select id="recetaLista" aria-label="Recetas guardadas"></select>
     <button id="recetaCargar">Cargar</button>
     <button id="recetaBorrar">Borrar</button>
+  </div>
+
+  <h2>Compartir este diseño</h2>
+  <div class="linea">
+    <button id="compartir" title="Un enlace a la web pública con todas tus opciones: quien lo abra verá esta misma peana">🔗 Copiar enlace</button>
+    <input id="enlace" readonly aria-label="Enlace al diseño" placeholder="(pulsa el botón)">
   </div>
 </aside>
 <main>
@@ -199,6 +226,7 @@
 <script src="js/placa.js"></script>
 <script src="kit/indice.js"></script>
 <script src="js/placa-kit.js"></script>
+<script src="js/pasos.js"></script>
 <script src="fuentes/droid-sans-bold.js"></script>
 <script src="fuentes/droid-serif-bold.js"></script>
 <script src="fuentes/privadas/indice.js" onerror="this.remove()"></script>
@@ -206,9 +234,8 @@
 // Las librerías de internet se cargan aquí y se dejan a mano para app.js
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { Font } from 'three/addons/loaders/FontLoader.js';
 import Module from 'manifold';
-window.THREE = THREE; window.OrbitControls = OrbitControls; window.ModuloManifold = Module; window.FuenteTHREE = Font;
+window.THREE = THREE; window.OrbitControls = OrbitControls; window.ModuloManifold = Module;
 const s = document.createElement('script');
 s.src = 'js/app.js';
 document.body.appendChild(s);
