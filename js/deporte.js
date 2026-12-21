@@ -115,12 +115,12 @@ function pasoDeporte(c) {
       if (ang === null) break;
       const [x, y] = c.enBorde(ang, dist);
       // la base, un poco por debajo de lo alto del suelo (así queda pegado sin enterrarse)
-      const mover = [x - (b.min[0] + b.max[0]) / 2, y - (b.min[1] + b.max[1]) / 2, H + c.altoSuelo * 0.4 - 0.2 - b.min[2]];
+      const mover = [x - (b.min[0] + b.max[0]) / 2, y - (b.min[1] + b.max[1]) / 2, c.nivelApoyo - b.min[2]];
       c.sitiosOcupados.push([x, y, radio]);
       const colocadas = piezas.map(([tipo, m]) => [tipo, m.translate(mover)]);
       // un "pie" escondido debajo, del centro del objeto hasta dentro de la peana: así queda
       // pegado aunque caiga sobre una junta entre losas y solo la toque de refilón
-      const zTope = H + c.altoSuelo * 0.4 - 0.2 + (b.max[2] - b.min[2]) * 0.45;
+      const zTope = c.nivelApoyo + (b.max[2] - b.min[2]) * 0.45;
       colocadas.push([colocadas[0][0], c.M.cylinder(zTope - H + 0.3, Math.min(0.7, radio * 0.3), Math.min(0.7, radio * 0.3), 16).translate([x, y, H - 0.3])]);
       c.ponerJuntas(colocadas, [x, y]);
     }

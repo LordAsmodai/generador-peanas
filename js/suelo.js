@@ -87,6 +87,7 @@ function pasoSuelo(c) {
   const { M, CS, op, H, E, Rt, k, ks, mm, semR, finoTex, poner, tipoSuelo } = c;
   const esLava = op.suelo === 'lava';
   if (op.suelo === 'liso') return;                       // peana lisa: arriba plano, sin suelo
+  if (op.suelo === 'chapas' || op.suelo === 'rejilla') { sueloIndustrial(c); return; }   // imperial.js
 
   // Capa continua (roca, césped, nieve y el fondo de la lava); "relieve" dice cuánto sube cada punto
   function capa(tipo, alto, relieve, conGrietas = false, quitarHueco = true) {
