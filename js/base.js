@@ -51,10 +51,23 @@ function crearContexto(op, wasm) {
     }
     (c.grupos[tipo] ??= []).push(m);
   };
+  // Varias piezas de un mismo objeto (hoja y empuñadura...): suben juntas, según el centro de
+  // todas o según "punto" (donde se apoya: un arma inclinada sube según donde está clavada)
+  c.ponerJuntas = (piezas, punto) => {
+    let h = 0;
+    if (c.alt) {
+      if (!punto) {
+        const b = M.union(piezas.map(([, m]) => m)).boundingBox();
+        punto = [(b.min[0] + b.max[0]) / 2, (b.min[1] + b.max[1]) / 2];
+      }
+      h = c.alt(punto[0], punto[1]) || 0;
+    }
+    for (const [tipo, m] of piezas) (c.grupos[tipo] ??= []).push(h ? m.translate([0, 0, h]) : m);
+  };
   // Igual, pero sin subir nunca al desnivel (la vía de mina va siempre por el suelo)
   c.ponerFijo = (tipo, m) => { (c.grupos[tipo] ??= []).push(m); };
   // Altura de arriba del suelo, más o menos (las capas continuas abultan más que las losas)
-  c.altoSuelo = { roca: 1.4, nieve: 1.6, cesped: 1.0 }[op.suelo] ?? c.S + 0.3;
+  c.altoSuelo = { roca: 1.4, nieve: 1.6, cesped: 1.0, liso: 0 }[op.suelo] ?? c.S + 0.3;
   c.anadirHueco =(cs) => { c.hueco = c.hueco ? c.hueco.add(cs) : cs; };
 
   // ------------------------------------------------------------------
@@ -124,19 +137,27 @@ function crearContexto(op, wasm) {
   // ------------------------------------------------------------------
   // Baja la pieza para que se apoye en el suelo, hundida "hundir" mm
   c.apoyar = (m, hundir) => m.translate([0, 0, -m.boundingBox().min[2] - hundir]);
+  // Roca: la "envoltura" de unos cuantos puntos al azar (como un papel tensado sobre ellos):
+  // salen caras planas y aristas, como piedra partida. Tres tipos: bloque, laja (plana) y
+  // piedra alargada (de pie). Luego se abolla un poco para que las caras no sean perfectas.
   c.roca = (tam) => {
-    const s = entero(1, 1e6);
-    let m = M.sphere(tam / 2, 20).scale([1, entre(0.75, 1), entre(0.75, 1.05)]).warp(v => {
-      const f = 1 + 0.25 * fbm(v[0] / tam * 2.2, v[1] / tam * 2.2, v[2] / tam * 2.2, s);
+    const s = entero(1, 1e6), tipo = entre(0, 1);
+    const [ax, ay, az] = tipo < 0.5 ? [1, entre(0.7, 1), entre(0.6, 0.85)]       // bloque
+                       : tipo < 0.8 ? [1, entre(0.6, 0.9), entre(0.3, 0.45)]     // laja
+                       : [entre(0.7, 0.85), entre(0.55, 0.7), entre(1, 1.3)];  // alargada
+    const pts = [];
+    for (let i = 0, n = entero(10, 18); i < n; i++) {
+      // dirección al azar, empujada hacia las esquinas de una caja (así quedan aristas)
+      let d = [entre(-1, 1), entre(-1, 1), entre(-1, 1)];
+      const l = Math.hypot(...d) || 1;
+      d = d.map(x => Math.sign(x) * Math.abs(x / l) ** 0.65 * entre(0.8, 1));
+      pts.push([d[0] * ax * tam / 2, d[1] * ay * tam / 2, d[2] * az * tam / 2]);
+    }
+    let m = M.hull(pts).refineToLength(tam / 6).warp(v => {
+      const f = 1 + 0.07 * fbm(v[0] / tam * 2, v[1] / tam * 2, v[2] / tam * 2, s);
       v[0] *= f; v[1] *= f; v[2] *= f;
     });
-    // cortes planos para que parezca piedra partida: uno por arriba y dos por los lados
-    for (let i = 0; i < 3; i++) {
-      const incl = i === 0 ? entre(0, 30) : entre(45, 80);
-      const corte = M.cube([tam * 3, tam * 3, tam * 3], true).translate([0, 0, tam * 1.5 + tam * entre(0.28, 0.42)])
-        .rotate([incl, 0, entre(0, 360)]);
-      m = m.subtract(corte);
-    }
+    m = m.rotate([entre(-12, 12), entre(-12, 12), 0]);       // algo ladeada, no siempre recta
     if (op.textura !== 'lisa') {
       // relieve hacia fuera desde el centro de la roca; cada roca con su trozo de textura
       const ox = entre(-50, 50), oy = entre(-50, 50), oz = entre(-50, 50);
@@ -205,8 +226,8 @@ function montar(c) {
   } else {
     cuerpo = M.cylinder(H, Rb, Rt, 180);
     if (op.hueca) {
-      // Hueca por debajo: paredes de 1,6 mm y techo de 1,2 mm; agujeros en la pared para que
-      // entre el aire y salga la resina (si no, hace ventosa contra la plataforma)
+      // Hueca por debajo: paredes de 1,6 mm y techo de 1,2 mm, sin agujeros en los lados
+      // (por eso hay que imprimirla inclinada o con soportes: apoyada boca abajo haría ventosa)
       const techo = 1.2, pared = 1.6, hi = H - techo;
       const rb = Rb - pared, rt = rb - (Rb - Rt) * hi / H;
       let dentro = M.cylinder(hi + 0.01, rb, rt, 120).translate([0, 0, -0.01]);
@@ -214,13 +235,6 @@ function montar(c) {
       if (Rb > 22) for (const a of [0, 60, 120])                                               // nervios en las grandes
         dentro = dentro.subtract(M.cube([Rb * 2, 1.2, H * 2], true).rotate([0, 0, a]));
       cuerpo = cuerpo.subtract(dentro);
-      // los agujeros, lejos de donde puede ir la placa con nombre (delante o detrás)
-      const angPlaca = op.ladoPlaca === 'detras' ? 90 : 270;
-      for (let i = 0; i < 3; i++) {
-        const agujero = M.cylinder(pared + 2.5, 0.75, 0.75, 16).rotate([0, 90, 0])
-          .translate([rb - 1, 0, Math.min(0.9, hi / 2)]).rotate([0, 0, angPlaca + 80 + i * 100]);
-        cuerpo = cuerpo.subtract(agujero);
-      }
     }
   }
   const partes = [marcar(cuerpo, 'peana')];

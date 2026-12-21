@@ -328,7 +328,7 @@ function pedirPeana() {
         : volSuelto < 0.2 ? '✅ Una sola pieza, lista para imprimir (se limpiaron motitas sueltas)'
         : `✅ Una sola pieza (se quitaron ${sueltos} trocito(s) suelto(s), ${volSuelto.toFixed(1)} mm³)`];
       if (op.tapa) lineas.push('Solo tapa: lámina de 1,2 mm para pegar encima de tu peana');
-      else if (op.hueca) lineas.push('Hueca por debajo, con 3 agujeros para que salga la resina');
+      else if (op.hueca) lineas.push('Hueca por debajo: imprímela inclinada o con soportes, no apoyada boca abajo en la plataforma (haría ventosa y guardaría resina dentro)');
       const sinSitio = avisos.filter(a => NOMBRES_AVISO[a]);
       if (sinSitio.length) lineas.push(`ℹ️ No caben ${sinSitio.map(a => NOMBRES_AVISO[a]).join(' ni ')} a escala real en una peana de ${op.tamano} mm`);
       for (const a of avisos) if (OTROS_AVISOS[a]) lineas.push('ℹ️ ' + OTROS_AVISOS[a]);
@@ -357,7 +357,11 @@ document.querySelectorAll('#opciones select, #opciones input').forEach(el => el.
   if (el.id === 'adorno1' || el.id === 'adorno2') rellenarVersiones(el.id.slice(-1), -1);
   if (el.id === 'estiloPlaca') actualizarAdornos();
   if (el.id === 'ambiente') aplicarAmbiente(el.value);
-  else if (el.id !== 'semilla') $('ambiente').value = '';     // si tocas algo a mano, ya es "a tu gusto"
+  else if (el.id === 'suelo' && el.value === 'liso') {          // lisa: se quitan los elementos y el desnivel
+    for (const [id] of ELEMENTOS) ponerNivel(id, 0);
+    $('desnivel').value = 'no';
+    $('ambiente').value = '';
+  } else if (el.id !== 'semilla') $('ambiente').value = '';     // si tocas algo a mano, ya es "a tu gusto"
   for (const [id] of ELEMENTOS) $('n_' + id).textContent = NIVELES[$('e_' + id).value];
   actualizarBloqueos();
   pedirPeana();

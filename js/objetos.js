@@ -144,8 +144,7 @@ function pasoCofres(c) {
     const { madera, metal } = cofre(c, L * (i ? 0.8 : 1), W * (i ? 0.8 : 1), A * (i ? 0.8 : 1));
     const [x, y] = c.enBorde(ang, dist);
     const giro = ang - 90 + entre(-20, 20);                // la cerradura mira al centro
-    poner('madera', madera.rotate([0, 0, giro]).translate([x, y, H - E]));
-    poner('metal', metal.rotate([0, 0, giro]).translate([x, y, H - E]));
+    c.ponerJuntas([['madera', madera.rotate([0, 0, giro]).translate([x, y, H - E])], ['metal', metal.rotate([0, 0, giro]).translate([x, y, H - E])]]);
   }
 }
 
@@ -268,19 +267,18 @@ function pasoArmas(c) {
       const puno = M.cylinder(0.15 * mm, Math.max(0.45, 0.018 * mm), Math.max(0.45, 0.018 * mm), 10).translate([0, 0, L * 0.85 - enterrada]);
       const pomo = M.sphere(Math.max(0.6, 0.03 * mm), 10).translate([0, 0, L * 0.85 + 0.15 * mm - enterrada]);
       const incl = [entre(8, 22), 0, hacia + 90];
-      poner('metal', hoja.add(guarda).add(pomo).rotate([0, 0, entre(0, 180)]).rotate(incl).translate([x, y, H + S]));
-      poner('madera', puno.rotate([0, 0, 0]).rotate(incl).translate([x, y, H + S]));
+      c.ponerJuntas([['metal', hoja.add(guarda).add(pomo).rotate([0, 0, entre(0, 180)]).rotate(incl).translate([x, y, H + S])],
+                     ['madera', puno.rotate(incl).translate([x, y, H + S])]], [x, y]);
     } else if (tipo < 0.8) {                               // lanza
       const L = 1.0 * mm, r = Math.max(0.45, 0.02 * mm), enterrada = 0.12 * mm;   // lanza rota de 1 m
       const asta = M.cylinder(L, r, r, 10).translate([0, 0, -enterrada]);
       const punta = M.cylinder(0.18 * mm, r * 2.2, 0.15, 4).translate([0, 0, L - enterrada]);
       const incl = [entre(20, 35), 0, hacia + 90];
-      poner('madera', asta.rotate(incl).translate([x, y, H + S]));
-      poner('metal', punta.rotate(incl).translate([x, y, H + S]));
+      c.ponerJuntas([['madera', asta.rotate(incl).translate([x, y, H + S])], ['metal', punta.rotate(incl).translate([x, y, H + S])]], [x, y]);
     } else {                                               // escudo redondo tirado, medio enterrado
       const R = 0.3 * mm, g = Math.max(0.8, 0.04 * mm);
       const escudo = M.cylinder(g, R, R * 0.97, 32).add(M.sphere(R * 0.22, 14).scale([1, 1, 0.6]).translate([0, 0, g]));
-      poner('madera', escudo.rotate([entre(15, 35), 0, entre(0, 360)]).translate([x, y, H + S * 0.5]));
+      c.ponerJuntas([['madera', escudo.rotate([entre(15, 35), 0, entre(0, 360)]).translate([x, y, H + S * 0.5])]], [x, y]);
     }
   }
 }
