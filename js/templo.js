@@ -46,7 +46,16 @@ function sueloConZona(c) {
       piezas.push(['letras', M.extrude(letras, 0.45).translate([0, 0, H + alto - 0.15])]);
     }
   }
-  c.ponerJuntas(piezas, [d * ca, d * sa]);
+  if (!c.alt) { c.ponerJuntas(piezas, [d * ca, d * sa]); return; }
+  // con escalones la franja cruza varios niveles: se pone a trozos de 1,5 mm, cada uno a la altura de su sitio
+  // (como las baldosas); si no, la parte que pasa por encima del nivel de abajo quedaría flotando
+  const paso = 1.5, lim = Math.max(c.tx, c.ty) + 1;
+  for (let s = -lim; s < lim; s += paso) {
+    const tira = M.extrude(CS.square([wf + 2, paso]).translate([d - wf / 2 - 1, s]).rotate(az), 60).translate([0, 0, -20]);
+    const trozos = piezas.map(([t, m]) => [t, m.intersect(tira)]).filter(([, m]) => !m.isEmpty());
+    const sm = s + paso / 2;
+    if (trozos.length) c.ponerJuntas(trozos, [d * ca - sm * sa, d * sa + sm * ca]);
+  }
 }
 
 // ------------------------------------------------------------------
@@ -117,6 +126,6 @@ function pasoMedallon(c) {
   const disco = M.extrude(CS.circle(r, 120), alto + E).translate([0, 0, H - E]);
   const aro = M.extrude(CS.circle(r - 0.35, 120).subtract(CS.circle(r - 1.0, 120)), 0.35).translate([0, 0, H + alto - 0.05]);
   const fl = florDeLis(c, r * 1.25), b = fl.bounds();
-  const flor = M.extrude(fl.translate([0, -(b.max[1] - b.min[1]) / 2]), 0.4).translate([0, 0, H + alto - 0.05]);
+  const flor = relieveFlor(c, fl.translate([0, -(b.max[1] - b.min[1]) / 2]), 0.5).translate([0, 0, H + alto - 0.05]);
   c.ponerJuntas([['lapida', disco], ['adorno', M.union([aro, flor])]], [0, 0]);
 }

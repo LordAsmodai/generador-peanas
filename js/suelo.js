@@ -238,7 +238,7 @@ function pasoSuelo(c) {
       if (!f.isEmpty()) {
         const bb = losa.boundingBox();
         const sube = c.alt && c.elevarSuelo ? c.alt((bb.min[0] + bb.max[0]) / 2, (bb.min[1] + bb.max[1]) / 2) || 0 : 0;
-        c.ponerFijo('flor_suelo', M.extrude(f, 0.5).translate([0, 0, H + h - 0.2 + sube]));
+        c.ponerFijo('flor_suelo', relieveFlor(c, f, 0.5).translate([0, 0, H + h - 0.2 + sube]));
       }
     }
     if (tabla) {                            // dos clavos en cada punta de la tabla

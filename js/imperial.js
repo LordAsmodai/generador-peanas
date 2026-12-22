@@ -5,37 +5,65 @@
 // =====================================================================
 
 // ------------------------------------------------------------------
-//  Flor de lis como figura plana (CrossSection): centrada en x, de
-//  y = 0 a y = alto. Pétalo central, dos pétalos curvados a los lados,
-//  la banda que los ata y el pie con dos rizos.
+//  Flor de lis heráldica como figura plana (CrossSection): pétalo central
+//  en almendra, dos pétalos que suben, se curvan hacia fuera y caen en punta,
+//  la banda en forma de lente y tres pies en punta. Centrada en x, de
+//  y = 0 hacia arriba; cabe en "alto" de alto y 0,95 × alto de ancho.
 // ------------------------------------------------------------------
+function piezasFlorDeLis() {
+  const piezas = [];
+  // pétalo central: almendra, estrecha abajo, más ancha algo por encima de la mitad y acabada en punta
+  const c = [];
+  for (let i = 0; i <= 40; i++) {
+    const t = i / 40, y = 8.3 + 18.7 * t;
+    const h = t < 0.55 ? 1.9 + 1.85 * Math.sin(t / 0.55 * Math.PI / 2) : 3.75 * Math.cos((t - 0.55) / 0.45 * Math.PI / 2) ** 0.75;
+    c.push([h, y]);
+  }
+  piezas.push([...c, ...c.slice(0, -1).reverse().map(([x, y]) => [-x, y])].reverse());   // (a la izquierda: contrario al reloj)
+  // pétalos de los lados: suben desde la banda, se curvan hacia fuera y caen en punta por debajo de la banda
+  const bez = (p, t) => [0, 1].map(k => (1 - t) ** 3 * p[0][k] + 3 * (1 - t) ** 2 * t * p[1][k] + 3 * (1 - t) * t * t * p[2][k] + t ** 3 * p[3][k]);
+  const P = [[2.4, 8.8], [4.6, 16.2], [11.8, 15.6], [14.3, 6.2]];
+  for (const s of [-1, 1]) {
+    const fuera = [], dentro = [];
+    for (let i = 0; i <= 40; i++) {
+      const t = i / 40, [x, y] = bez(P, t), [x2, y2] = bez(P, Math.min(1, t + 0.01)), [x1, y1] = bez(P, Math.max(0, t - 0.01));
+      const l = Math.hypot(x2 - x1, y2 - y1), nx = -(y2 - y1) / l, ny = (x2 - x1) / l;     // normal (hacia arriba-fuera)
+      const w = 3.6 * Math.sin(Math.PI * (0.22 + 0.78 * t)) ** 0.7 / 2;
+      fuera.push([x + nx * w, y + ny * w]); dentro.push([x - nx * w, y - ny * w]);
+    }
+    let poli = [...fuera, ...dentro.reverse()];
+    poli = poli.map(([x, y]) => [s * x, y]);
+    const area = poli.reduce((a, p, i) => { const q = poli[(i + 1) % poli.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0);
+    piezas.push(area < 0 ? poli.reverse() : poli);
+  }
+  // banda en forma de lente, con las puntas afiladas
+  const b = [];
+  for (let i = 0; i <= 40; i++) { const x = -7.6 + 15.2 * i / 40, h = 0.95 * (1 - (x / 7.6) ** 2) ** 0.6; b.push([x, 7.8 - h]); }
+  for (let i = 39; i > 0; i--) { const x = -7.6 + 15.2 * i / 40, h = 0.95 * (1 - (x / 7.6) ** 2) ** 0.6; b.push([x, 7.8 + h]); }
+  piezas.push(b);
+  // tres pies en punta bajo la banda (el del medio recto, los de los lados abriéndose un poco)
+  piezas.push([[-1.0, 7.2], [-0.45, 2.6], [0, 1.0], [0.45, 2.6], [1.0, 7.2]].reverse());
+  for (const s of [-1, 1]) {
+    const pie = [[1.25, 7.2], [2.95, 7.2], [3.1, 4.6], [3.6, 0.5], [2.35, 3.7], [1.55, 6.0]].map(([x, y]) => [s * x, y]);
+    piezas.push(s > 0 ? pie.reverse() : pie);
+  }
+  return piezas;
+}
+
 function florDeLis(c, alto) {
   const { CS } = c;
-  const circulo = (x, y, r) => CS.circle(r, 64).translate([x, y]);
-  // pétalo central: ancho en la base, panzudo y acabado en punta
-  const centro = [];
-  for (let i = 0; i <= 24; i++) {
-    const t = i / 24, w = 2.7 * Math.sin(Math.PI * (0.2 + 0.8 * t)) ** 0.85;
-    centro.push([w * 0.9, 6.4 + 13.6 * t]);
-  }
-  const petalo = [...centro, ...centro.slice(0, -1).reverse().map(([x, y]) => [-x, y])];
-  if (c.areaFirmada(petalo) < 0) petalo.reverse();       // lo lleno tiene que girar a la izquierda
-  let flor = new CS([petalo]);
-  // banda que ata los pétalos
-  flor = flor.add(CS.square([8.6, 1.9]).translate([-4.3, 5.2]).offset(-0.4, 'Round').offset(0.4, 'Round'));
-  for (const s of [-1, 1]) {
-    // pétalo de un lado: media luna que sube y se curva hacia fuera y hacia abajo
-    const lado = circulo(s * 3.5, 9.6, 4.8).subtract(circulo(s * 4.9, 8.0, 4.0))
-      .intersect(CS.square([8, 10]).translate([s > 0 ? 1.0 : -9.0, 6.6]));
-    // rizo del pie: media luna pequeña, hacia abajo
-    const rizo = circulo(s * 1.8, 3.6, 2.3).subtract(circulo(s * 2.6, 4.6, 2.0))
-      .intersect(CS.square([5, 5.2]).translate([s > 0 ? 0.3 : -5.3, 0]));
-    flor = flor.add(lado).add(rizo);
-  }
-  flor = flor.add(new CS([[[-0.9, 5.4], [-0.55, 1.4], [0.55, 1.4], [0.9, 5.4]]]));     // tallo
-  const b = flor.bounds();
-  const e = alto / (b.max[1] - b.min[1]);
+  // cada pieza tiene que girar a la izquierda (si no, la librería la toma por un agujero)
+  const flor = new CS(piezasFlorDeLis().map(p => (c.areaFirmada(p) < 0 ? p.slice().reverse() : p)));
+  const b = flor.bounds(), h = b.max[1] - b.min[1], w = b.max[0] - b.min[0];
+  const e = Math.min(alto / h, alto * 0.95 / w);
   return flor.translate([-(b.min[0] + b.max[0]) / 2, -b.min[1]]).scale([e, e]);
+}
+// La flor (o cualquier figura plana) en relieve de "h" de alto, con los bordes biselados en dos escalones:
+// así tiene volumen, como una pieza de metal, y el pincel seco marca los bordes
+function relieveFlor(c, cs, h) {
+  const { M } = c, b = cs.bounds(), d = Math.max(b.max[0] - b.min[0], b.max[1] - b.min[1]) * 0.016;
+  const capas = [[cs, h * 0.5], [cs.offset(-d, 'Round'), h * 0.78], [cs.offset(-d * 2.2, 'Round'), h]];
+  return M.union(capas.filter(([k]) => !k.isEmpty()).map(([k, a]) => M.extrude(k, a)));
 }
 
 // ------------------------------------------------------------------
@@ -133,7 +161,7 @@ function simboloCanto(c, ang) {
   const forma = c.op.simbolo === 'escudo' ? formaEscudo(c, alto, alto * 2.2) : florDeLis(c, alto);
   if (!forma) { c.avisos.push('escudo-falta'); return; }
   const b = forma.bounds(), z0 = (H - (b.max[1] - b.min[1])) / 2 - b.min[1];   // centrada en el canto
-  const m = M.extrude(forma, 0.6).translate([0, z0, -0.15]).refineToLength(0.35);
+  const m = relieveFlor(c, forma, 0.6).translate([0, z0, -0.15]).refineToLength(0.35);
   c.fuera.push(['letras', doblar(m, ang, (z) => radioLateral(c, z), rMid, c)]);
 }
 
@@ -179,7 +207,7 @@ function pasoEmblema(c) {
     const marco = M.extrude(CS.square([L - 0.7, L - 0.7], true).subtract(CS.square([L - 1.7, L - 1.7], true)), 0.25).translate([0, 0, alto - 0.05]);
     const fl = florDeLis(c, L * 0.66);
     const b = fl.bounds();
-    const flor = M.extrude(fl.translate([0, -(b.max[1] - b.min[1]) / 2]), 0.35).translate([0, 0, alto - 0.05]);
+    const flor = relieveFlor(c, fl.translate([0, -(b.max[1] - b.min[1]) / 2]), 0.4).translate([0, 0, alto - 0.05]);
     const giro = entre(0, 360);
     if (!ponerJuntoAlBorde(c, [['lapida', M.union([losa, marco]).rotate([0, 0, giro])], ['adorno', flor.rotate([0, 0, giro])]], i === 0)) break;
   }
@@ -194,7 +222,7 @@ function pasoSellos(c) {
     for (let k = 0; k < 18; k++) { const a = k / 18 * Math.PI * 2, rr = r * entre(0.88, 1.1); borde.push([Math.cos(a) * rr, Math.sin(a) * rr]); }
     const cera = M.extrude(new CS([borde]).offset(-0.2, 'Round').offset(0.2, 'Round'), 0.75, 0, 0, 0.85).translate([0, 0, -0.1]);
     const fl = florDeLis(c, r * 1.15), b = fl.bounds();
-    const flor = M.extrude(fl.translate([0, -(b.max[1] - b.min[1]) / 2]), 0.2).translate([0, 0, 0.6]);
+    const flor = relieveFlor(c, fl.translate([0, -(b.max[1] - b.min[1]) / 2]), 0.25).translate([0, 0, 0.6]);
     const tiras = [];
     for (let t = 0, nt = entero(2, 3); t < nt; t++) {
       const a = 200 + t * 45 + entre(-12, 12), l = largo * entre(0.8, 1.1);
