@@ -196,10 +196,15 @@ function pasoLineas(c) {
   let px, py, vertical;
   if (ml) { const st = sitioMarca(c, ml); px = st.x; py = st.y; vertical = ml.tipo === 'lineaV'; }
   else [px, py] = c.enBorde(entre(0, 360), c.Req * entre(0.35, 0.55));
-  // si en la peana cabe una casilla entera, se centra para que se vean sus cuatro cruces formando el cuadrado
+  // si en la peana cabe una casilla entera, muchas veces se pone entera (se ven sus cuatro cruces formando
+  // el cuadrado), movida un poco al azar; si no, la esquina va en cualquier sitio: cada diseño, distinto
   const cabeCasilla = (cx, cy) => [[-1, -1], [1, -1], [-1, 1], [1, 1]].every(([a, b]) => !c.fueraDe(cx + a * S / 2, cy + b * S / 2, -(brazo + 0.6)));
-  if (!ml && cabeCasilla(0, 0)) {
-    const jx = entre(-3, 3), jy = entre(-3, 3), [cx, cy] = cabeCasilla(jx, jy) ? [jx, jy] : [0, 0];
+  if (!ml && cabeCasilla(0, 0) && azar() < 0.6) {
+    let cx = 0, cy = 0;
+    for (let i = 0; i < 12; i++) {
+      const jx = entre(-1, 1) * c.tx * 0.3, jy = entre(-1, 1) * c.ty * 0.3;
+      if (cabeCasilla(jx, jy)) { cx = jx; cy = jy; break; }
+    }
     px = cx - S / 2; py = cy - S / 2;
   }
   const xs = [], ys = [];
@@ -207,9 +212,15 @@ function pasoLineas(c) {
     if (Math.abs(px + i * S) < c.tx + 3) xs.push(px + i * S);
     if (Math.abs(py + i * S) < c.ty + 3) ys.push(py + i * S);
   }
-  // la línea grande pasa por esa esquina: de arriba abajo (x fija) o de lado a lado (y fija)
+  // la línea grande va por una de las rayas de la cuadrícula: de arriba abajo (x fija) o de lado a lado
+  // (y fija). Con marca, por la de la marca; si no, por cualquiera de las que cruzan la peana
   if (!ml) vertical = azar() < 0.5;
-  const pos = vertical ? px : py, fuera = Math.sign(pos) || 1;
+  let pos = vertical ? px : py;
+  if (!ml) {
+    const lim = (vertical ? c.tx : c.ty) - 3, sirven = (vertical ? xs : ys).filter(v => Math.abs(v) < lim);
+    if (sirven.length) pos = sirven[Math.floor(azar() * sirven.length)];
+  }
+  const fuera = Math.sign(pos) || 1;
   // con línea de banda, más allá de la línea ya no es campo: ahí no hay casillas
   const enCampo = (x, y) => linea !== 'banda' || ((vertical ? x : y) - pos) * fuera < -0.5;
   if (cuadros) c.cuadro = (x, y) => {
