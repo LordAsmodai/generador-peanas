@@ -161,7 +161,8 @@ function simboloCanto(c, ang) {
   const forma = c.op.simbolo === 'escudo' ? formaEscudo(c, alto, alto * 2.2) : florDeLis(c, alto);
   if (!forma) { c.avisos.push('escudo-falta'); return; }
   const b = forma.bounds(), z0 = (H - (b.max[1] - b.min[1])) / 2 - b.min[1];   // centrada en el canto
-  const m = relieveFlor(c, forma, 0.6).translate([0, z0, -0.15]).refineToLength(0.35);
+  const relieve = c.op.simbolo === 'escudo' ? relieveEscudo(c, alto, alto * 2.2, 0.15, 0.5).m : relieveFlor(c, forma, 0.6);
+  const m = relieve.translate([0, z0, -0.15]).refineToLength(0.35);
   c.fuera.push(['letras', doblar(m, ang, (z) => radioLateral(c, z), rMid, c)]);
 }
 

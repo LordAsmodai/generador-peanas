@@ -50,6 +50,17 @@ function crearContexto(op, wasm) {
   c.poner = (tipo, m) => {
     const esSuelo = tipo.startsWith('suelo_') || tipo === 'metal';
     if (c.alt && !FIJOS.has(tipo) && (c.elevarSuelo || !esSuelo)) {
+      // una losa partida en dos por un hueco: cada trozo sube según su sitio (pueden caer en escalones distintos)
+      if (esSuelo) {
+        // lo que se sale del borde se recorta antes (si no, su centro, fuera de la peana, diría mal la altura)
+        const b0 = m.boundingBox();
+        if ([[b0.min[0], b0.min[1]], [b0.max[0], b0.min[1]], [b0.min[0], b0.max[1]], [b0.max[0], b0.max[1]]].some(([x, y]) => c.fueraDe(x, y, 0.3))) {
+          c.recorteBorde ??= M.extrude(c.contorno(0.3, 96), 200).translate([0, 0, -100]);
+          m = m.intersect(c.recorteBorde);
+          if (m.isEmpty()) return;
+        }
+        const partes = m.decompose(); if (partes.length > 1) { for (const p of partes) c.poner(tipo, p); return; }
+      }
       const b = m.boundingBox();
       if (b.max[0] - b.min[0] < Rt * 1.2 && b.max[1] - b.min[1] < Rt * 1.2) {
         const h = c.alt((b.min[0] + b.max[0]) / 2, (b.min[1] + b.max[1]) / 2);
@@ -222,8 +233,8 @@ function crearContexto(op, wasm) {
     const pie = M.cylinder(alto, rc * 0.3, rc * 0.2, 16);
     const sombrero = M.sphere(rc, 24).scale([1, 1, 0.55])
       .intersect(M.cube([rc * 3, rc * 3, rc * 2]).translate([-rc * 1.5, -rc * 1.5, 0]))
-      .warp(v => { v[2] += 0.08 * rc * ruido(v[0] * 2, v[1] * 2, 0, s); });
-    return pie.add(sombrero.translate([0, 0, alto - rc * 0.05]));
+      .warp(v => { if (v[2] > rc * 0.05) v[2] += 0.08 * rc * ruido(v[0] * 2, v[1] * 2, 0, s); });   // la cara de abajo, sin tocar
+    return pie.add(sombrero.translate([0, 0, alto - rc * 0.12]));        // (y el pie entra en el sombrero: no se separan)
   };
   // Una mata de hierba: hojas en punta que salen del mismo sitio.
   // Pensadas para resina: 0,6 mm de grueso abajo y 0,2 mm en la punta, poco inclinadas.

@@ -156,20 +156,22 @@ function pasoCofres(c) {
 //  Escombros: un montón de cascotes sobre un núcleo que los une
 // ------------------------------------------------------------------
 function pasoEscombros(c) {
-  const { M, N, H, Rt, ks, mm, poner } = c;
+  const { M, N, H, Rt, ks, mm } = c;
   if (N.escombros <= 0) return;
   const ang = c.tomarHueco(45, 0, 360, true);
   const R = (2.2 + N.escombros * 0.8) * ks, Hm = (1.2 + N.escombros * 0.5) * ks;
   const [x, y] = c.enBorde(ang, Rt - R * 0.75);
-  poner('roca', M.sphere(R, 24).scale([1, 0.85, Hm / R]).translate([x, y, H - 0.2]));
+  // todo el montón sube junto (con escalones, si no, una piedra podía quedarse flotando en el borde)
+  const piezas = [['roca', M.sphere(R, 24).scale([1, 0.85, Hm / R]).translate([x, y, H - 0.2])]];
   for (let i = 0; i < [0, 10, 18, 28][N.escombros]; i++) {
     const d = R * Math.sqrt(azar()) * 0.9, t = entre(0, Math.PI * 2);
     const px = x + Math.cos(t) * d, py = y + Math.sin(t) * d * 0.85;
     const z = H - 0.2 + Hm * Math.sqrt(Math.max(0, 1 - (d / R) ** 2));       // sobre la superficie del montón
     const giro = [entre(0, 90), entre(0, 90), entre(0, 360)];
-    if (azar() < 0.55) poner('ladrillo', c.ladrillo(entre(0.5, 1) * 0.22 * mm, 0.105 * mm, 0.065 * mm).rotate(giro).translate([px, py, z - 0.2]));   // ladrillos (algunos rotos)
-    else poner('roca', c.roca(entre(1, 1.8) * ks).rotate(giro).translate([px, py, z - 0.5]));
+    if (azar() < 0.55) piezas.push(['ladrillo', c.ladrillo(entre(0.5, 1) * 0.22 * mm, 0.105 * mm, 0.065 * mm).rotate(giro).translate([px, py, z - 0.2])]);   // ladrillos (algunos rotos)
+    else piezas.push(['roca', c.roca(entre(1, 1.8) * ks).rotate(giro).translate([px, py, z - 0.5])]);
   }
+  c.ponerJuntas(piezas, [x, y]);
 }
 
 // ------------------------------------------------------------------

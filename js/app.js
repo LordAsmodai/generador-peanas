@@ -121,7 +121,7 @@ const COLORES = {
   metal: 0x3c3f44, ladrillo: 0x9a5a45, madera: 0x8a5f37, lapida: 0x8b8695, placa: 0x4a4458, letras: 0xd9b45a, adorno: 0xb98a52,
   cuero: 0x7a4a2b, casco: 0x9c2f2a, suelo_chapas: 0x5d6068, suelo_rejilla: 0x5d6068,
   suelo_hexagonos: 0xcfc3a4, suelo_ladrillos: 0x9a4f3c, flor_suelo: 0xc9a43a, marco: 0x6e7078,
-  brasas: 0x7a2e12, cable: 0x2a2b30, laton: 0xc9a043, municion: 0x56613f, poste: 0xff7a1a, sangre: 0x7d1414, linea: 0xf0f0ea, escudo: 0xd8c27a,
+  brasas: 0x7a2e12, cable: 0x2a2b30, laton: 0xc9a043, municion: 0x56613f, poste: 0xff7a1a, sangre: 0x7d1414, linea: 0xf0f0ea, escudo: 0xd8c27a, escudo1: 0x6e5630, escudo2: 0xa8874c, escudo3: 0xe2cc8e,
   cera: 0xe2d8bd, llama: 0xffb040, sello: 0x9a1f22, pergamino: 0xd8c49a,
 };
 const BRILLAN = new Set(['lava', 'agua', 'suelo_nieve', 'letras', 'placa', 'llama', 'linea']);   // estos no se oscurecen con el "lavado"
@@ -382,14 +382,20 @@ for (const o of $('suelo').options) $('suelo2').add(new Option(o.text, o.value))
 $('suelo2').value = 'ladrillos';
 
 // =====================================================================
-//  Mi escudo: la imagen se reduce a unos 120 píxeles y se queda en blanco
-//  y negro. Se guarda como tiras de píxeles por fila (ver escudo.js) en
-//  este navegador, en las recetas y en los enlaces.
+//  Mi escudo: la imagen se reduce a unos 120 píxeles y se separa en sus
+//  colores principales (hasta 5). Cada color tiene una altura: nada (es
+//  el fondo), baja, media o alta; así sale en relieve con volumen.
+//  Se guarda como tiras de píxeles por fila (ver escudo.js):
+//    { w, h, capas: [{ f, a, color }] }   (a: 0 nada, 1 baja, 2 media, 3 alta)
+//  Los escudos subidos se guardan en este navegador con su nombre.
 // =====================================================================
-const CLAVE_ESCUDO = 'generador-peanas.escudo';
+const CLAVE_ESCUDO = 'generador-peanas.escudo', CLAVE_ESCUDOS = 'generador-peanas.escudos', CLAVE_NOMBRE_ESCUDO = 'generador-peanas.escudoNombre';
+const ALTURAS = ['Nada', 'Baja', 'Media', 'Alta'];
 let escudo = null;
-try { escudo = JSON.parse(localStorage.getItem(CLAVE_ESCUDO)) || null; } catch {}
-// tiras <-> filas de píxeles (true = relieve)
+// los de antes (una sola capa, sin colores) siguen valiendo
+const comoCapas = (e) => (!e ? null : e.capas ? e : { w: e.w, h: e.h, capas: [{ f: e.f, a: 3, color: '#3a3226' }] });
+try { escudo = comoCapas(JSON.parse(localStorage.getItem(CLAVE_ESCUDO))); } catch {}
+// tiras <-> filas de píxeles (true = es de esa capa)
 function aTiras(filas, w) {
   return filas.map(f => {
     const t = [];
@@ -401,27 +407,61 @@ function aTiras(filas, w) {
     return t.join(',');
   }).join(';');
 }
-function deTiras(e) {
-  return e.f.split(';').map(fila => {
-    const f = new Array(e.w).fill(false);
-    if (fila) for (const r of fila.split(',')) { const [a, b] = r.split('-').map(v => parseInt(v, 36)); for (let x = a; x < b; x++) f[x] = true; }
-    return f;
+function deTiras(f, w) {
+  return f.split(';').map(fila => {
+    const r = new Array(w).fill(false);
+    if (fila) for (const t of fila.split(',')) { const [a, b] = t.split('-').map(v => parseInt(v, 36)); for (let x = a; x < b; x++) r[x] = true; }
+    return r;
   });
 }
+// La vista: cada color en gris según su altura (cuanto más alto, más oscuro), como saldrá el relieve
 function pintarEscudo() {
-  const lienzoE = $('escudoVista'), g = lienzoE.getContext('2d');
-  g.clearRect(0, 0, 40, 40);
-  if (!escudo) { g.fillStyle = '#999'; g.font = '22px sans-serif'; g.textAlign = 'center'; g.fillText('?', 20, 28); return; }
-  const esc = Math.min(40 / escudo.w, 40 / escudo.h), ox = (40 - escudo.w * esc) / 2, oy = (40 - escudo.h * esc) / 2;
-  g.fillStyle = '#3a3226';
-  deTiras(escudo).forEach((f, j) => f.forEach((v, i) => { if (v) g.fillRect(ox + i * esc, oy + j * esc, esc + 0.3, esc + 0.3); }));
+  const lz = $('escudoVista'), g = lz.getContext('2d'), L = lz.width;
+  g.clearRect(0, 0, L, L);
+  if (!escudo) { g.fillStyle = '#999'; g.font = '28px sans-serif'; g.textAlign = 'center'; g.fillText('?', L / 2, L * 0.68); }
+  else {
+    const esc = Math.min(L / escudo.w, L / escudo.h), ox = (L - escudo.w * esc) / 2, oy = (L - escudo.h * esc) / 2;
+    for (const capa of escudo.capas) {
+      if (!capa.a) continue;
+      g.fillStyle = ['', '#b9ae98', '#7d705a', '#3a3226'][capa.a];
+      deTiras(capa.f, escudo.w).forEach((fila, j) => fila.forEach((v, i) => { if (v) g.fillRect(ox + i * esc, oy + j * esc, esc + 0.3, esc + 0.3); }));
+    }
+  }
+  // un mando por color: su muestra y la altura
+  const caja = $('escudoColores');
+  caja.textContent = '';
+  if (!escudo) return;
+  escudo.capas.forEach((capa, i) => {
+    const l = document.createElement('label');
+    l.className = 'colorEscudo';
+    l.title = 'Altura de este color en el relieve';
+    const m = document.createElement('span'); m.className = 'muestra'; m.style.background = capa.color;
+    const s = document.createElement('select');
+    ALTURAS.forEach((n, k) => s.add(new Option(n, k, false, k === capa.a)));
+    s.addEventListener('change', () => { capa.a = Number(s.value); ponerEscudo(escudo); pedirPeana(); });
+    l.append(m, s);
+    caja.appendChild(l);
+  });
 }
 function ponerEscudo(e) {
-  escudo = e;
-  try { localStorage.setItem(CLAVE_ESCUDO, JSON.stringify(e)); } catch {}
+  escudo = comoCapas(e);
+  // si es uno de la lista, la lista se queda al día (con las alturas que elijas); y se recuerda cuál es
+  const n = $('escudoLista').value, todos = leerEscudos();
+  try { localStorage.setItem(CLAVE_ESCUDO, JSON.stringify(escudo)); localStorage.setItem(CLAVE_NOMBRE_ESCUDO, n); } catch {}
+  if (n && todos[n]) { todos[n] = escudo; guardarEscudos(todos); }
   pintarEscudo();
 }
-// Lee la imagen: si tiene transparencia, el relieve es lo que no es transparente; si no, lo oscuro
+function leerEscudos() { try { return JSON.parse(localStorage.getItem(CLAVE_ESCUDOS)) || {}; } catch { return {}; } }
+function guardarEscudos(t) { try { localStorage.setItem(CLAVE_ESCUDOS, JSON.stringify(t)); return true; } catch { return false; } }
+function pintarListaEscudos(elegido) {
+  const t = leerEscudos(), lista = $('escudoLista'), nombres = Object.keys(t).sort((a, b) => a.localeCompare(b, 'es'));
+  lista.textContent = '';
+  lista.add(new Option(nombres.length ? '— mis escudos —' : '(ninguno guardado)', ''));
+  for (const n of nombres) lista.add(new Option(n, n, false, n === elegido));
+  $('escudoBorrar').disabled = !nombres.length;
+}
+
+// Lee la imagen y la separa en sus colores principales
 async function leerImagenEscudo(archivo) {
   const img = await createImageBitmap(archivo);
   const T = 120, esc = T / Math.max(img.width, img.height);
@@ -429,27 +469,81 @@ async function leerImagenEscudo(archivo) {
   const lz = document.createElement('canvas'); lz.width = w; lz.height = h;
   const g = lz.getContext('2d'); g.drawImage(img, 0, 0, w, h);
   const d = g.getImageData(0, 0, w, h).data;
-  let transparentes = 0;
-  for (let i = 3; i < d.length; i += 4) if (d[i] < 128) transparentes++;
-  const conAlfa = transparentes > w * h * 0.05;
-  let filas = [];
-  for (let y = 0; y < h; y++) {
-    const f = [];
-    for (let x = 0; x < w; x++) {
-      const i = (y * w + x) * 4, lum = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2];
-      f.push(conAlfa ? d[i + 3] >= 128 : lum < 128);
+  // los píxeles que se ven (los transparentes son fondo)
+  const px = [];
+  for (let i = 0; i < w * h; i++) if (d[i * 4 + 3] >= 128) px.push(i);
+  if (!px.length) return null;
+  const rgb = (i) => [d[i * 4], d[i * 4 + 1], d[i * 4 + 2]];
+  const dist = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
+  // colores de partida: el más repetido y luego, uno a uno, el más distinto a los que ya hay
+  const K = 5, centros = [];
+  const cuenta = new Map();
+  for (const i of px) { const c = rgb(i).map(v => v >> 4), k = c.join(','); cuenta.set(k, (cuenta.get(k) || 0) + 1); }
+  const top = [...cuenta.entries()].sort((a, b) => b[1] - a[1]);
+  centros.push(top[0][0].split(',').map(v => v * 16 + 8));
+  while (centros.length < K) {
+    let mejor = null, md = 0;
+    for (const [k, n] of top.slice(0, 200)) {
+      if (n < px.length * 0.01) continue;
+      const c = k.split(',').map(v => v * 16 + 8), m = Math.min(...centros.map(x => dist(c, x)));
+      if (m > md) { md = m; mejor = c; }
     }
-    filas.push(f);
+    if (!mejor || md < 40 * 40) break;                    // ya no hay colores claramente distintos
+    centros.push(mejor);
   }
-  return recortar(filas, w);
-}
-// quita los márgenes vacíos
-function recortar(filas, w) {
-  let x0 = w, x1 = 0, y0 = filas.length, y1 = 0;
-  filas.forEach((f, y) => f.forEach((v, x) => { if (v) { x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1); } }));
+  // unas vueltas de k-medias para ajustar los colores
+  const grupo = new Int8Array(w * h).fill(-1);
+  for (let vuelta = 0; vuelta < 8; vuelta++) {
+    const suma = centros.map(() => [0, 0, 0, 0]);
+    for (const i of px) {
+      const c = rgb(i);
+      let k = 0, md = Infinity;
+      centros.forEach((x, j) => { const m = dist(c, x); if (m < md) { md = m; k = j; } });
+      grupo[i] = k; suma[k][0] += c[0]; suma[k][1] += c[1]; suma[k][2] += c[2]; suma[k][3]++;
+    }
+    suma.forEach((s, j) => { if (s[3]) centros[j] = [s[0] / s[3], s[1] / s[3], s[2] / s[3]]; });
+  }
+  // limpieza: cada píxel toma el color que más hay a su alrededor (quita el ruido de los JPG)
+  const limpio = new Int8Array(grupo);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const n = new Map();
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const xx = x + dx, yy = y + dy;
+      if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+      const k = grupo[yy * w + xx]; n.set(k, (n.get(k) || 0) + 1);
+    }
+    let mk = grupo[y * w + x], mn = 0;
+    for (const [k, v] of n) if (v > mn) { mn = v; mk = k; }
+    limpio[y * w + x] = mk;
+  }
+  // altura de cada color: el que llena el borde de la imagen es el fondo (nada); los demás,
+  // de más oscuro (bajo) a más claro (alto)
+  const enBorde = centros.map(() => 0);
+  let nBorde = 0;
+  for (let x = 0; x < w; x++) for (const y of [0, h - 1]) { const k = limpio[y * w + x]; if (k >= 0) enBorde[k]++; nBorde++; }
+  for (let y = 0; y < h; y++) for (const x of [0, w - 1]) { const k = limpio[y * w + x]; if (k >= 0) enBorde[k]++; nBorde++; }
+  const fondo = enBorde.findIndex(v => v > nBorde * 0.45);
+  const lum = (c) => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
+  const orden = centros.map((c, j) => j).filter(j => j !== fondo).sort((a, b) => lum(centros[a]) - lum(centros[b]));
+  const alturaDe = {};
+  orden.forEach((j, r) => { alturaDe[j] = orden.length === 1 ? 3 : 1 + Math.round(2 * r / (orden.length - 1)); });
+  // recorte a lo que sale en relieve, y una capa por color
+  let x0 = w, x1 = 0, y0 = h, y1 = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const k = limpio[y * w + x];
+    if (k >= 0 && k !== fondo) { x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1); }
+  }
   if (x1 <= x0) return null;
-  const nuevas = filas.slice(y0, y1).map(f => f.slice(x0, x1));
-  return { w: x1 - x0, h: y1 - y0, f: aTiras(nuevas, x1 - x0) };
+  const capas = [];
+  centros.forEach((c, j) => {
+    const filas = [];
+    let hay = false;
+    for (let y = y0; y < y1; y++) { const f = []; for (let x = x0; x < x1; x++) { const v = limpio[y * w + x] === j; f.push(v); hay ||= v; } filas.push(f); }
+    if (!hay) return;
+    const hex = '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+    capas.push({ f: aTiras(filas, x1 - x0), a: j === fondo ? 0 : alturaDe[j], color: hex });
+  });
+  return { w: x1 - x0, h: y1 - y0, capas };
 }
 $('escudoElegir').onclick = () => $('escudoArchivo').click();
 $('escudoArchivo').addEventListener('change', async () => {
@@ -458,19 +552,32 @@ $('escudoArchivo').addEventListener('change', async () => {
   if (!a) return;
   try {
     const e = await leerImagenEscudo(a);
-    if (!e) { avisar('En esa imagen no hay nada que poner en relieve: prueba con «Invertir colores».'); return; }
-    $('escudoInvertir').checked = false;
+    if (!e) { avisar('En esa imagen no hay nada que poner en relieve.'); return; }
+    // se guarda en la lista con el nombre del archivo
+    const todos = leerEscudos();
+    let nombre = a.name.replace(/\.[^.]+$/, '').slice(0, 40) || 'Escudo';
+    for (let i = 2; todos[nombre] && JSON.stringify(todos[nombre]) !== JSON.stringify(e); i++) nombre = nombre.replace(/ \(\d+\)$/, '') + ` (${i})`;
+    todos[nombre] = e;
+    if (!guardarEscudos(todos)) avisar('Este navegador no deja guardar más escudos: se usa, pero no se queda en la lista.');
+    pintarListaEscudos(nombre);
     ponerEscudo(e);
     if (!$('simbolo').value && !$('escudoSuelo').checked) $('simbolo').value = 'escudo';
     pedirPeana();
   } catch (err) { console.error(err); avisar('No se pudo leer esa imagen: prueba con un PNG o un JPG.'); }
 });
-$('escudoInvertir').addEventListener('change', () => {
-  if (!escudo) return;
-  const e = recortar(deTiras(escudo).map(f => f.map(v => !v)), escudo.w);
-  if (e) ponerEscudo(e);
-  pedirPeana();
+$('escudoLista').addEventListener('change', () => {
+  const e = leerEscudos()[$('escudoLista').value];
+  if (e) { ponerEscudo(e); pedirPeana(); }
 });
+$('escudoBorrar').onclick = () => {
+  const t = leerEscudos(), n = $('escudoLista').value, b = $('escudoBorrar');
+  if (!n || !t[n]) return;
+  // se pide confirmar pulsando otra vez
+  if (b.dataset.confirmar !== n) { b.dataset.confirmar = n; b.textContent = '¿Seguro?'; setTimeout(() => { b.textContent = 'Borrar'; delete b.dataset.confirmar; }, 3000); return; }
+  delete t[n]; guardarEscudos(t); b.textContent = 'Borrar'; delete b.dataset.confirmar;
+  pintarListaEscudos();
+};
+try { pintarListaEscudos(localStorage.getItem(CLAVE_NOMBRE_ESCUDO) || ''); } catch { pintarListaEscudos(); }
 pintarEscudo();
 
 function leerOpciones() {
@@ -486,7 +593,7 @@ function leerOpciones() {
            placa: $('placa').value, nombre: $('nombre').value.trim(), titulo: $('titulo').value.trim(), estiloPlaca: $('estiloPlaca').value,
            letra: $('letra').value, ladoPlaca: $('ladoPlaca').value, marcas: marcas.map(m => ({ ...m })),
            dorsal: $('dorsal').value.replace(/\D/g, '').slice(0, 3), dorsalSitio: $('dorsalSitio').value, agujero: $('agujero').value, simbolo: $('simbolo').value,
-           florBaldosas: $('florBaldosas').checked, zona: $('zona').value, suelo2: $('suelo2').value, franjaTexto: $('franjaTexto').value.trim(),
+           florBaldosas: $('florBaldosas').checked, zona: $('zona').value, zonaFranja: $('zonaFranja').checked, suelo2: $('suelo2').value, franjaTexto: $('franjaTexto').value.trim(),
            lineas: $('lineas').value, lineaCampo: $('lineaCampo').value, cuadros: $('cuadros').checked,
            escudo, escudoSuelo: $('escudoSuelo').checked, medallon: $('medallon').checked, aro: $('aro').value, aroTexto: $('aroTexto').value.trim(),
            adorno1: $('adorno1').value, version1: Number($('version1').value) || 0,
@@ -502,8 +609,9 @@ function ponerOpciones(o) {
   if (!LETRAS_PLACA[o.letra]) $('letra').value = 'sans';     // una letra que en esta copia no está
   if (o.ovalo) $('tamano').value = o.ovalo;
   $('iman').value = o.iman || '0';
+  $('zonaFranja').checked = o.zonaFranja !== false;
   for (const id of ['desgaste', 'hueca', 'tapa', 'florBaldosas', 'medallon', 'cuadros', 'escudoSuelo']) $(id).checked = !!o[id];
-  if (o.escudo?.f) ponerEscudo(o.escudo);
+  if (o.escudo?.f || o.escudo?.capas) { $('escudoLista').value = ''; ponerEscudo(o.escudo); }
   $('semilla').value = o.semilla || 1;
   for (const [id] of ELEMENTOS) ponerNivel(id, o.elementos?.[id] ?? 0);
   actualizarAdornos();
@@ -518,7 +626,9 @@ function ponerOpciones(o) {
 function actualizarBloqueos() {
   $('iman').disabled = $('hueca').disabled = $('tapa').checked;
   const conZona = $('zona').value !== 'no';
-  $('suelo2').disabled = $('franjaTexto').disabled = !conZona;
+  $('suelo2').disabled = !conZona;
+  $('zonaFranja').disabled = !conZona || $('zona').value === 'manchas';
+  $('franjaTexto').disabled = !conZona || !$('zonaFranja').checked || !['lado', 'mitad'].includes($('zona').value);
   $('florBaldosas').disabled = !($('suelo').value === 'hexagonos' || (conZona && $('suelo2').value === 'hexagonos'));
   $('aroTexto').disabled = $('aro').value !== 'texto';
   const sinPlaca = $('placa').value === 'no', soloLetras = $('placa').value === 'canto';
@@ -581,14 +691,14 @@ function aplicarAmbiente(nombre) {
   if (!a) return;
   $('suelo').value = a.suelo; $('textura').value = a.textura;
   // las opciones de templo vuelven a como salen de fábrica, salvo las que pida el ambiente
-  for (const [id, v] of Object.entries({ florBaldosas: false, zona: 'no', medallon: false, aro: 'no', lineas: 'no', lineaCampo: 'no', cuadros: false, ...a.o })) {
+  for (const [id, v] of Object.entries({ florBaldosas: false, zona: 'no', zonaFranja: true, medallon: false, aro: 'no', lineas: 'no', lineaCampo: 'no', cuadros: false, ...a.o })) {
     if ($(id).type === 'checkbox') $(id).checked = v; else $(id).value = v;
   }
   for (const [id] of ELEMENTOS) ponerNivel(id, a.e[id] ?? 0);
 }
 
 document.querySelectorAll('#opciones select, #opciones input').forEach(el => el.addEventListener('input', () => {
-  if (el.id === 'escudoArchivo' || el.id === 'escudoInvertir') return;     // esos van aparte (al leer la imagen)
+  if (el.id.startsWith('escudo') && el.id !== 'escudoSuelo' || el.closest('#escudoColores')) return;   // el escudo va aparte
   if (el.id === 'adorno1' || el.id === 'adorno2') rellenarVersiones(el.id.slice(-1), -1);
   if (el.id === 'estiloPlaca') actualizarAdornos();
   if (el.id === 'ambiente') aplicarAmbiente(el.value);

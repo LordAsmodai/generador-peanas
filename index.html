@@ -128,10 +128,16 @@
         <option value="no" selected>No</option>
         <option value="lado">En un lado</option>
         <option value="mitad">Mitad y mitad</option>
+        <option value="curva">Mitad con borde ondulado</option>
+        <option value="camino">Un camino que cruza</option>
+        <option value="circulo">Un círculo en el centro</option>
+        <option value="anillo">Todo el borde (anillo)</option>
+        <option value="manchas">Manchas sueltas</option>
       </select>
     </label>
+    <label class="fila" data-genero="fantasia scifi" title="Una franja de piedra que separa los dos suelos (en «Manchas sueltas» no hay)">Franja entre los dos <input id="zonaFranja" type="checkbox" checked></label>
     <label class="fila" data-genero="fantasia scifi">Suelo de la zona <select id="suelo2"></select></label>
-    <label class="fila" data-genero="fantasia scifi" title="Texto en relieve sobre la franja de piedra (opcional)">Texto de la franja <input id="franjaTexto" maxlength="30" placeholder="(sin texto)" autocomplete="off"></label>
+    <label class="fila" data-genero="fantasia scifi" title="Texto en relieve sobre la franja de piedra (opcional; solo si la franja es recta: en un lado o mitad y mitad)">Texto de la franja <input id="franjaTexto" maxlength="30" placeholder="(sin texto)" autocomplete="off"></label>
     <label class="fila" data-genero="fantasia scifi" title="Un disco con la flor de lis en el centro del suelo">Medallón central <input id="medallon" type="checkbox"></label>
     <label class="fila" data-genero="fantasia scifi" title="Un anillo más alto alrededor del borde, liso o con un texto que da la vuelta">Aro en el borde
       <select id="aro">
@@ -203,16 +209,20 @@
     <label class="fila" title="En relieve en el lateral de la peana">Símbolo en el canto
       <select id="simbolo"><option value="" selected>Ninguno</option><option value="flor">Flor de lis</option><option value="escudo">Mi escudo</option></select>
     </label>
-    <div class="fila escudo" title="Una imagen en blanco y negro: lo oscuro sale en relieve (o lo que no es transparente)">Mi escudo
-      <span class="escudoCaja">
-        <canvas id="escudoVista" width="40" height="40"></canvas>
-        <button id="escudoElegir" type="button">Elegir imagen…</button>
+    <div class="escudo" title="Sube una imagen (PNG o JPG): se separa en sus colores y cada color sale a la altura que elijas. Se queda solo en este navegador">
+      <canvas id="escudoVista" width="64" height="64"></canvas>
+      <div class="escudoMandos">
+        <div class="linea">
+          <select id="escudoLista" aria-label="Mis escudos guardados"></select>
+          <button id="escudoBorrar" type="button" title="Quitar este escudo de la lista">Borrar</button>
+        </div>
+        <button id="escudoElegir" type="button">Subir imagen de escudo…</button>
         <input id="escudoArchivo" type="file" accept="image/*" hidden>
-      </span>
+      </div>
     </div>
+    <div id="escudoColores" title="La altura de cada color: Nada es el fondo"></div>
     <div class="linea">
-      <label class="mini" title="Lo que sale en relieve pasa a ser el fondo, y al revés"><input id="escudoInvertir" type="checkbox"> Invertir colores</label>
-      <label class="mini" title="El escudo en relieve en el suelo, delante (o donde lo marques con «Marcar sitio»)"><input id="escudoSuelo" type="checkbox"> También en el suelo</label>
+      <label class="mini" title="El escudo en relieve en el suelo, delante (o donde lo marques con «Marcar sitio»)"><input id="escudoSuelo" type="checkbox"> Mi escudo también en el suelo</label>
     </div>
     <label class="fila">Estilo
       <select id="estiloPlaca">

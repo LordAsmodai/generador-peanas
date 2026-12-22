@@ -231,7 +231,8 @@ function pasoSuelo(c) {
         }
       });
     poner(tipoSuelo, losa);
-    if (hex && op.florBaldosas && cs.area() > hex * hex * 1.4) {
+    // (en una baldosa partida en trozos, no: cada trozo puede subir a un escalón distinto)
+    if (hex && op.florBaldosas && cs.area() > hex * hex * 1.4 && cs.decompose().length === 1) {
       // flor de lis en relieve en el centro de la baldosa (imperial.js); sube con ella si hay escalón
       const fl = florDeLis(c, hex * 1.25), b = fl.bounds();
       const f = fl.translate([p[0], p[1] - (b.max[1] - b.min[1]) / 2]).intersect(cs.offset(-0.4));

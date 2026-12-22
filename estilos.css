@@ -57,7 +57,13 @@ input[type=checkbox] { accent-color:var(--acento); width:18px; height:18px; flex
   .ayuda, .vista small { display:none; }
 }
 
-/* Mi escudo: la vista pequeña y el botón de elegir imagen */
-.fila.escudo { display:flex; align-items:center; justify-content:space-between; gap:8px; }
-.escudoCaja { display:flex; align-items:center; gap:6px; }
-#escudoVista { width:40px; height:40px; background:#f3f1ea; border-radius:4px; image-rendering:pixelated; }
+/* Mi escudo: la vista, la lista de escudos y la altura de cada color */
+.escudo { display:flex; align-items:center; gap:8px; margin:6px 0; }
+.escudoMandos { flex:1; display:flex; flex-direction:column; gap:4px; min-width:0; }
+.escudoMandos .linea { margin:0; }
+.escudoMandos select { flex:1; min-width:0; }
+#escudoVista { width:64px; height:64px; flex:none; background:#f3f1ea; border-radius:4px; image-rendering:pixelated; }
+#escudoColores { display:flex; flex-wrap:wrap; gap:4px 8px; margin:2px 0 6px; }
+.colorEscudo { display:flex; align-items:center; gap:4px; font-size:12px; }
+.colorEscudo .muestra { width:16px; height:16px; border-radius:3px; border:1px solid #0006; flex:none; }
+.colorEscudo select { padding:2px 4px; font-size:12px; }
