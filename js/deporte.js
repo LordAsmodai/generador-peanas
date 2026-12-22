@@ -187,7 +187,9 @@ function pasoLineas(c) {
   if (ml && !linea && !marcas) linea = 'centro';        // se marcó una línea: al menos esa sale
   const cuadros = op.cuadros && op.suelo === 'cesped';
   if (!marcas && !linea && !cuadros) return;
-  const S = 34, k = mm / 17.8, gruesa = 3 * k, fina = 0.9, brazo = 1.5, wCruz = 0.6;   // cruz de 3 mm de punta a punta
+  // como en el tablero: líneas finas y cruces de 3 mm de punta a punta; las cruces que caen en una línea
+  // asoman a los dos lados (así se ve que todo va en la misma cuadrícula)
+  const S = 34, gruesa = 1.2, fina = 0.7, brazo = 1.5, wCruz = 0.6;
   const capa = ['cesped', 'roca', 'nieve'].includes(op.suelo);
   const zTop = capa ? 0.68 : c.altoSuelo + 0.05;               // alto de las rayas sobre la peana
   // una esquina de casilla cae dentro de la peana, a un lado de la figura (o en la marca); las demás, cada 34 mm
@@ -233,12 +235,11 @@ function pasoLineas(c) {
   } else if (marcas === 'cruces') {
     for (const x of xs) for (const y of ys) {
       if (c.fueraDe(x, y, -brazo) || !enCampo(x, y)) continue;
-      if (linea && Math.abs((vertical ? x : y) - pos) < 0.5) continue;   // encima de la línea grande no hace falta
       tramos.push([x - brazo, y, x + brazo, y, wCruz], [x, y - brazo, x, y + brazo, wCruz]);
     }
   }
   if (linea) {
-    const w = linea === 'zona' ? gruesa * 0.6 : gruesa;
+    const w = linea === 'zona' ? 0.9 : gruesa;
     tramos.push(vertical ? [pos, -L, pos, L, w] : [-L, pos, L, pos, w]);
     // el poste de la zona de anotación va de pie sobre su línea, cerca del borde
     if (linea === 'anotacion') {
