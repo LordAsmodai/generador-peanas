@@ -12,13 +12,20 @@ function crearContexto(op, wasm) {
   nuevaSemilla(op.semilla * 7919 + 13);
   const c = { op, M, CS, Mesh: wasm.Mesh };
   c.semR = op.semilla * 31;                      // semilla para el ruido
-  c.Rb = op.tamano / 2;                          // radio de abajo
+  // Forma: redonda (op.tamano = diámetro) u ovalada (op.ovalo = "60x35": largo × ancho; lo
+  // largo va de izquierda a derecha). ax, ay: semiejes de abajo; tx, ty: los de arriba.
+  c.ovalo = !!op.ovalo;
+  if (c.ovalo) [c.ax, c.ay] = op.ovalo.split('x').map(n => Number(n) / 2);
+  else c.ax = c.ay = op.tamano / 2;
+  c.Rb = c.ax;                                   // radio de abajo (en las ovaladas, el semieje largo)
   c.Rt = c.Rb - 1.5;                             // radio de arriba
+  c.tx = c.ax - 1.5; c.ty = c.ay - 1.5;
+  c.Req = Math.sqrt(c.tx * c.ty);                // radio "equivalente" (para cuántas cosas caben)
   [c.imD, c.imG] = op.iman && !op.tapa ? op.iman.split('x').map(Number) : [0, 0];
   c.H = Math.max(3, c.imG + 1.5);                // alto del cuerpo de la peana
   c.E = 0.3;                                     // cuánto se hunde cada cosa para quedar soldada
   c.S = 0.55;                                    // alto medio del suelo (losas) sobre la peana
-  c.k = c.Rt / 14.5;                             // escala respecto a una peana de 32 mm
+  c.k = c.Req / 14.5;                            // escala respecto a una peana de 32 mm
   c.ks = Math.sqrt(c.k);                         // escala para rocas, cristales y cosas naturales
   // Objetos con tamaño real (barriles, cajas, ladrillos...): cuántos mm mide 1 metro.
   // Una figura de 32 mm representa a alguien de 1,80 m → 1 m ≈ 17,8 mm
@@ -141,7 +148,27 @@ function crearContexto(op, wasm) {
     }
     return forzar ? entre(desde, hasta) : null;   // si no queda sitio, las cosas pequeñas se ponen igual
   };
-  c.enBorde = (ang, dist) => [Math.cos(ang * Math.PI / 180) * dist, Math.sin(ang * Math.PI / 180) * dist];
+  // Radio de arriba en una dirección (en las ovaladas cambia con el ángulo)
+  c.radioEn = (ang) => {
+    if (!c.ovalo) return c.Rt;
+    const t = ang * Math.PI / 180;
+    return c.tx * c.ty / Math.hypot(c.ty * Math.cos(t), c.tx * Math.sin(t));
+  };
+  // El contorno de arriba, agrandado (o encogido, si "off" es negativo) en "off" mm
+  c.contorno = (off = 0, seg = 180) => c.ovalo ? CS.circle(1, seg).scale([c.tx + off, c.ty + off]) : CS.circle(c.Rt + off, seg);
+  c.fueraDe = (x, y, off = 0) => (x / (c.tx + off)) ** 2 + (y / (c.ty + off)) ** 2 > 1;
+  // Un punto en dirección "ang" a "dist" del centro. "dist" se cuenta como en una peana redonda de
+  // radio Rt: en las ovaladas, lo que está a X mm del borde sigue a X mm del borde (y lo de cerca
+  // del centro se encoge en proporción)
+  c.enBorde = (ang, dist) => {
+    const t = ang * Math.PI / 180;
+    let d = dist;
+    if (c.ovalo) {
+      const rE = c.radioEn(ang), m = c.Rt - dist;
+      d = m <= rE * 0.5 ? rE - m : dist * rE * 0.5 / (c.Rt - rE * 0.5);
+    }
+    return [Math.cos(t) * d, Math.sin(t) * d];
+  };
   // ángulo (en grados) que ocupa en el borde algo de "ancho" mm a "dist" mm del centro
   c.gradosDe = (ancho, dist) => Math.min(170, ancho / Math.max(dist, 1) * 180 / Math.PI);
   c.areaFirmada = (p) => p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0) / 2;
@@ -247,25 +274,27 @@ function generarLista(op, wasm) {
 }
 
 function montar(c) {
-  const { M, op, H, Rb, Rt, imD, imG } = c;
+  const { M, CS, op, H, Rb, Rt, imD, imG } = c;
   // Cada tipo se marca con un número interno; así luego se sabe de qué color pintar cada triángulo
   const tipoDe = {};
   const marcar = (m, tipo) => { const o = m.asOriginal(); tipoDe[o.originalID()] = tipo; return o; };
-  const recorte = M.cylinder(80, Rt, Rt, 180).translate([0, 0, H - 1]);   // nada sobresale del borde
+  const recorte = M.extrude(c.contorno(0), 80).translate([0, 0, H - 1]);   // nada sobresale del borde
 
   let cuerpo;
   const grosorTapa = 1.2;
   if (op.tapa) {
     // Solo tapa: una lámina fina con la decoración, para pegarla encima de otra peana
-    cuerpo = M.cylinder(grosorTapa, Rt, Rt, 180).translate([0, 0, H - grosorTapa]);
+    cuerpo = M.extrude(c.contorno(0), grosorTapa).translate([0, 0, H - grosorTapa]);
   } else {
-    cuerpo = M.cylinder(H, Rb, Rt, 180);
+    // de abajo (ax, ay) a arriba (tx, ty): un poco más estrecha arriba
+    const elipse = (rx, ry, seg) => CS.circle(1, seg).scale([rx, ry]);
+    cuerpo = M.extrude(elipse(c.ax, c.ay, 180), H, 0, 0, [c.tx / c.ax, c.ty / c.ay]);
     if (op.hueca) {
       // Hueca por debajo: paredes de 1,6 mm y techo de 1,2 mm, sin agujeros en los lados
       // (por eso hay que imprimirla inclinada o con soportes: apoyada boca abajo haría ventosa)
       const techo = 1.2, pared = 1.6, hi = H - techo;
-      const rb = Rb - pared, rt = rb - (Rb - Rt) * hi / H;
-      let dentro = M.cylinder(hi + 0.01, rb, rt, 120).translate([0, 0, -0.01]);
+      const bx = c.ax - pared, by = c.ay - pared, baja = 1.5 * hi / H;   // a la altura hi, el lateral ya ha entrado "baja"
+      let dentro = M.extrude(elipse(bx, by, 120), hi + 0.01, 0, 0, [(bx - baja) / bx, (by - baja) / by]).translate([0, 0, -0.01]);
       if (imD) dentro = dentro.subtract(M.cylinder(H, imD / 2 + 1.3, imD / 2 + 1.3, 48));      // soporte del imán
       if (Rb > 22) for (const a of [0, 60, 120])                                               // nervios en las grandes
         dentro = dentro.subtract(M.cube([Rb * 2, 1.2, H * 2], true).rotate([0, 0, a]));
@@ -283,7 +312,7 @@ function montar(c) {
     const r = (Number(op.agujero) + 0.15) / 2;               // un poco de holgura para el alambre
     const sitios = (op.marcas || []).filter(m => m.tipo === 'agujero');
     for (const m of sitios.length ? sitios : [{ x: 0, y: 0 }]) {
-      const d = Math.hypot(m.x, m.y), lim = Rt - r - 0.8, f = d > lim ? lim / d : 1;
+      const d = Math.hypot(m.x, m.y), lim = c.radioEn(Math.atan2(m.y, m.x) * 180 / Math.PI) - r - 0.8, f = d > lim ? lim / d : 1;
       peana = peana.subtract(marcar(M.cylinder(80, r, r, 24), 'peana').translate([m.x * f, m.y * f, op.tapa ? -1 : 0.8]));
     }
   }

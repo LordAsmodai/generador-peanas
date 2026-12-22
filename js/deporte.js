@@ -170,41 +170,36 @@ function pasoDientes(c) {
 }
 
 
-// Líneas del campo de fútbol americano pintadas en el suelo:
-//  - raya: una raya blanca
-//  - yardas: raya de 5 yardas con las marcas cortas de cada yarda a los lados
-//  - anotacion: la raya gruesa de la zona de anotación (con el poste en su punta, si lo hay)
-//  - cuadricula: las rayas de las casillas del campo (casillas de 29 mm, como las del tablero)
+// Líneas del campo pintadas en el suelo: una raya, o dos que se cruzan, de unos 3 mm de ancho
+// (a escala de 32 mm). Si hay poste de anotación, va de pie sobre la raya, cerca del borde.
 // Va antes del suelo: c.distLinea le dice al césped dónde allanarse para que la raya se vea
 function pasoLineas(c) {
   const { M, CS, op, H, E, Rt, mm } = c;
   if (!op.lineas || op.lineas === 'no') return;
-  const w = Math.max(0.7, 0.045 * mm), capa = ['cesped', 'roca', 'nieve'].includes(op.suelo);
+  const w = 3 * mm / 17.8, capa = ['cesped', 'roca', 'nieve'].includes(op.suelo);
   const zTop = capa ? 0.68 : c.altoSuelo + 0.05;               // alto de la raya sobre la peana
   const a = entre(0, 180) * Math.PI / 180, ux = Math.cos(a), uy = Math.sin(a);   // u: a lo ancho de la raya
   const vx = -uy, vy = ux;                                      // v: a lo largo de la raya
-  const tramos = [];                                            // [x1, y1, x2, y2, ancho]
-  // una raya a lo largo (v), a "d" del centro, entre s1 y s2
-  const raya = (d, s1, s2, ancho) => tramos.push([ux * d + vx * s1, uy * d + vy * s1, ux * d + vx * s2, uy * d + vy * s2, ancho]);
-  const L = Rt * 2.2;
-  if (op.lineas === 'raya') raya(Rt * entre(0.25, 0.5) * (azar() < 0.5 ? -1 : 1), -L, L, w);
-  else if (op.lineas === 'yardas' || op.lineas === 'anotacion') {
-    const d = Rt * entre(0.2, 0.45) * (azar() < 0.5 ? -1 : 1), yarda = 0.914 * mm, lado = -Math.sign(d);
-    const gruesa = op.lineas === 'anotacion';
-    raya(d, -L, L, gruesa ? w * 2.4 : w);
-    // marcas cortas de cada yarda (hacia el centro del campo), en una fila a un lado
-    const fila = entre(-0.35, 0.35) * Rt, corta = Math.max(1.6, 0.6 * mm) / 2;
-    for (let k = 1; k <= 4; k++) raya(d + lado * k * yarda, fila - corta, fila + corta, w);
-    if (gruesa) { const s = (azar() < 0.5 ? -1 : 1) * Rt * 0.62; c.puntoPoste = [ux * d + vx * s, uy * d + vy * s]; }   // donde va el poste
-  } else if (op.lineas === 'cuadricula') {
-    const S = 29, ox = entre(0, S), oy = entre(0, S);
-    for (let k = -3; k <= 3; k++) {
-      const d1 = k * S + ox - S / 2, d2 = k * S + oy - S / 2;
-      if (Math.abs(d1) < Rt) raya(d1, -L, L, w);
-      if (Math.abs(d2) < Rt) tramos.push([vx * d2 - ux * L, vy * d2 - uy * L, vx * d2 + ux * L, vy * d2 + uy * L, w]);
+  const tramos = [], L = Rt * 2.2;                              // [x1, y1, x2, y2, ancho]
+  const lado = () => (azar() < 0.5 ? -1 : 1);
+  const d = c.Req * entre(0.3, 0.45) * lado();
+  if (op.lineas === 'cruces') {
+    // cruces blancas en las esquinas de las casillas (de 34 × 34 mm, como en el tablero): una esquina
+    // cae a un lado de la figura y las demás, a 34 mm de ella (solo las que entran en la peana)
+    const S = 34, brazo = 2.6, wc = 1.1;
+    const [px, py] = c.enBorde(entre(0, 360), c.Req * entre(0.35, 0.55));
+    for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) {
+      const x = px + (ux * i + vx * j) * S, y = py + (uy * i + vy * j) * S;
+      if (c.fueraDe(x, y, -brazo)) continue;
+      tramos.push([x - ux * brazo, y - uy * brazo, x + ux * brazo, y + uy * brazo, wc], [x - vx * brazo, y - vy * brazo, x + vx * brazo, y + vy * brazo, wc]);
     }
-    if (!tramos.length) raya(Rt * 0.4, -L, L, w);               // que se vea al menos una
+  } else tramos.push([ux * d - vx * L, uy * d - vy * L, ux * d + vx * L, uy * d + vy * L, w]);
+  if (op.lineas === 'cruz') {                                   // la otra, de través
+    const d2 = c.Req * entre(0.3, 0.45) * lado();
+    tramos.push([vx * d2 - ux * L, vy * d2 - uy * L, vx * d2 + ux * L, vy * d2 + uy * L, w]);
   }
+  const sp = c.Req * 0.6 * lado();
+  if (op.lineas !== 'cruces') c.puntoPoste = [ux * d + vx * sp, uy * d + vy * sp];
   // la figura plana y la distancia a la raya más cercana
   let cs = null;
   for (const [x1, y1, x2, y2, an] of tramos) {
@@ -216,11 +211,11 @@ function pasoLineas(c) {
     let m = 1e9;
     for (const [x1, y1, x2, y2, an] of tramos) {
       const ex = x2 - x1, ey = y2 - y1, t = Math.max(0, Math.min(1, ((x - x1) * ex + (y - y1) * ey) / (ex * ex + ey * ey)));
-      m = Math.min(m, Math.hypot(x - x1 - ex * t, y - y1 - ey * t) - (an - w) / 2);
+      m = Math.min(m, Math.hypot(x - x1 - ex * t, y - y1 - ey * t) - (an - w) / 2);   // (an = ancho de ese tramo)
     }
     return m;
   };
-  cs = cs.intersect(CS.circle(Rt + 0.5, 128));
+  cs = cs.intersect(c.contorno(0.5, 128));
   if (c.hueco) cs = cs.subtract(c.hueco);
   if (cs.isEmpty()) return;
   c.distLinea = dist; c.anchoLinea = w; c.altoLinea = zTop;

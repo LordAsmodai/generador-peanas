@@ -210,11 +210,27 @@ function textoPlano(c, texto, alto, letra, anchoMax) {
 }
 
 // Dobla una pieza plana sobre el borde: x → ángulo, z → hacia fuera, y → altura
-function doblar(m, angC, radioEn, rRef) {
+// En las ovaladas (pasando c) se dobla sobre el círculo que mejor se ajusta al lateral en ese punto
+// (solo delante, detrás y a los lados, que es donde van las letras y las placas)
+function doblar(m, angC, radioEn, rRef, c) {
   const a0 = angC * Math.PI / 180;
-  return m.warp(v => {
+  if (!c?.ovalo) return m.warp(v => {
     const th = a0 + v[0] / rRef, r = radioEn(v[1]) + v[2], z = v[1];
     v[0] = r * Math.cos(th); v[1] = r * Math.sin(th); v[2] = z;
+  });
+  const dx = Math.cos(a0), dy = Math.sin(a0), lado = Math.abs(dx) > 0.7;
+  // semieje hacia donde mira (along) y radio de la curva del lateral (rho) a la altura z
+  const curva = (z) => {
+    const f = z / c.H, rx = c.ax - (c.ax - c.tx) * f, ry = c.ay - (c.ay - c.ty) * f;
+    const along = lado ? rx : ry, perp = lado ? ry : rx;
+    return [along, perp * perp / along];
+  };
+  const rhoRef = curva(c.H / 2)[1] + (rRef - radioLateral(c, c.H / 2));
+  return m.warp(v => {
+    const z = v[1], [along, rho] = curva(z), extra = radioEn(z) - radioLateral(c, z);
+    const th = a0 + v[0] / rhoRef, r = rho + extra + v[2];
+    const cx = dx * (along - rho), cy = dy * (along - rho);
+    v[0] = cx + r * Math.cos(th); v[1] = cy + r * Math.sin(th); v[2] = z;
   });
 }
 
@@ -231,10 +247,10 @@ function letrasCanto(c, texto = c.op.nombre, ang = anguloPlaca(c.op)) {
   const { M, op, H } = c;
   const alto = Math.min(3.2, H * 0.62), z0 = (H - alto) / 2;
   const rMid = radioLateral(c, z0 + alto / 2);
-  const t = textoPlano(c, texto, alto, op.letra, Math.PI * rMid * 0.85);
+  const t = textoPlano(c, texto, alto, op.letra, c.ovalo ? Math.min(Math.PI * rMid * 0.85, c.tx * 1.4) : Math.PI * rMid * 0.85);
   if (!t) return;
   const letras = M.extrude(t.cs, 0.6).translate([0, z0 + (alto - t.alto) / 2, -0.15]).refineToLength(0.35);
-  c.fuera.push(['letras', doblar(letras, ang, (z) => radioLateral(c, z), rMid)]);
+  c.fuera.push(['letras', doblar(letras, ang, (z) => radioLateral(c, z), rMid, c)]);
 }
 
 // ------------------------------------------------------------------
@@ -248,7 +264,8 @@ function piezasPlaca(c, holgura) {
   const hp = H + (conTitulo ? 3.2 : 2.2);                  // alto: sobresale por encima del borde
   const rIn = (z) => radioLateral(c, Math.min(z, hp)) + holgura;
   const rRef = rIn(hp / 2) + t;
-  const anchoMaxPlaca = Math.PI * rRef * 0.72;             // como mucho unos 130° de borde
+  // como mucho unos 130° de borde (en las ovaladas, que no pase de la parte casi recta del lado largo)
+  const anchoMaxPlaca = c.ovalo ? Math.min(Math.PI * rRef * 0.72, c.tx * 1.3) : Math.PI * rRef * 0.72;
   const z1 = op.estiloPlaca === 'estandarte' ? 0.8 : 0, medio = (z1 + hp) / 2;
   const dentro = hp - z1 - 2.2, sep = 0.4;                // alto libre dentro del marco
   const aN = conTitulo ? dentro * 0.6 : Math.min(3.8, dentro), aT = dentro * 0.4 - sep;
@@ -287,7 +304,7 @@ function piezasPlaca(c, holgura) {
   if (titulo) piezas.letras.push(M.extrude(titulo.cs, 0.5).translate([0, zN + nombre.alto + sep, t - 0.05]));
 
   const angC = anguloPlaca(op);
-  const doblada = (lista) => doblar(M.union(lista).refineToLength(0.4), angC, rIn, rRef);
+  const doblada = (lista) => doblar(M.union(lista).refineToLength(0.4), angC, rIn, rRef, c);
   return { placa: doblada(piezas.placa), letras: piezas.letras.length ? doblada(piezas.letras) : null };
 }
 

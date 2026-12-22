@@ -94,7 +94,7 @@ function pasoSuelo(c) {
 
   // Capa continua (roca, césped, nieve y el fondo de la lava); "relieve" dice cuánto sube cada punto
   function capa(tipo, alto, relieve, conGrietas = false, quitarHueco = true) {
-    let cs = CS.circle(Rt + 1, 96);
+    let cs = c.contorno(1, 96);
     if (c.hueco && quitarHueco) cs = cs.subtract(c.hueco);
     else if (c.zonaCS) cs = cs.intersect(c.zonaCS);       // con dos suelos, solo en su lado
     if (conGrietas) for (let i = 0; i < 5 * k; i++)

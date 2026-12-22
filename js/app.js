@@ -68,11 +68,11 @@ const AMBIENTES = {
   nave:       { suelo: 'chapas', textura: 'lisa',       e: { cables: 2, municion: 1, casquillos: 1, barriles: 1 } },
   trinchera:  { suelo: 'tierra', textura: 'erosionada', e: { alambre: 1, casquillos: 2, municion: 1, escombros: 1, charco: 1 } },
   colmena:    { suelo: 'ciudad', textura: 'rugosa',     e: { cables: 1, escombros: 2, muro: 1, casquillos: 1, columna: 1 } },
-  estadio:    { suelo: 'cesped', textura: 'rugosa',     e: { pelota: 1, casco: 1, guante: 1, hierba: 1 }, o: { lineas: 'yardas' } },
-  anotacion:  { suelo: 'cesped', textura: 'rugosa',     e: { poste: 1, pelota: 1, dientes: 1 }, o: { lineas: 'anotacion' } },
-  casillas:   { suelo: 'cesped', textura: 'rugosa',     e: { casco: 1, dientes: 1, hierba: 1 }, o: { lineas: 'cuadricula' } },
-  barrizal:   { suelo: 'tierra', textura: 'erosionada', e: { charco: 2, dientes: 1, casco: 1 }, o: { lineas: 'yardas' } },
-  helado:     { suelo: 'nieve',  textura: 'rugosa',     e: { pelota: 1, dientes: 1, rocas: 1 }, o: { lineas: 'cuadricula' } },
+  estadio:    { suelo: 'cesped', textura: 'rugosa',     e: { pelota: 1, casco: 1, guante: 1, hierba: 1 }, o: { lineas: 'raya' } },
+  anotacion:  { suelo: 'cesped', textura: 'rugosa',     e: { poste: 1, pelota: 1, dientes: 1 }, o: { lineas: 'raya' } },
+  cruce:      { suelo: 'cesped', textura: 'rugosa',     e: { casco: 1, dientes: 1, hierba: 1 }, o: { lineas: 'cruces' } },
+  barrizal:   { suelo: 'tierra', textura: 'erosionada', e: { charco: 2, dientes: 1, casco: 1 }, o: { lineas: 'raya' } },
+  helado:     { suelo: 'nieve',  textura: 'rugosa',     e: { pelota: 1, dientes: 1, rocas: 1 }, o: { lineas: 'cruz' } },
 };
 const NIVELES = ['no', 'poco', 'medio', 'mucho'];
 
@@ -154,7 +154,7 @@ function colores(mesh, pos) {
   return col;
 }
 
-function mostrar(mesh, tamano) {
+function mostrar(mesh, tamano) {   // tamano: lo más largo de la peana, en mm
   const n = mesh.numProp, vp = mesh.vertProperties, tv = mesh.triVerts;
   const pos = new Float32Array(tv.length * 3);
   for (let i = 0; i < tv.length; i++) {
@@ -294,8 +294,10 @@ async function guardarArchivo(nombre, datos) {
 }
 // nombre del archivo; para la placa suelta, con el nombre escrito (sin caracteres raros)
 const limpio = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 'placa';
-const nombreDe = (op) => op.placa === 'suelta' ? `placa-${limpio(op.nombre)}-${op.tamano}mm.stl`
-  : `${op.tapa ? 'tapa' : 'peana'}-${op.tamano}mm-${op.suelo}-${op.semilla}.stl`;
+// "32" o "60x35" (para nombres de archivo y avisos); con "largo", solo lo más largo, en número
+const medida = (op, largo) => op.ovalo ? (largo ? Number(op.ovalo.split('x')[0]) : op.ovalo) : op.tamano;
+const nombreDe = (op) => op.placa === 'suelta' ? `placa-${limpio(op.nombre)}-${medida(op)}mm.stl`
+  : `${op.tapa ? 'tapa' : 'peana'}-${medida(op)}mm-${op.suelo}-${op.semilla}.stl`;
 
 // =====================================================================
 //  Panel de opciones
@@ -345,7 +347,7 @@ const GENEROS = {
         'cables', 'casquillos', 'municion', 'alambre', 'cadenas', 'huesos', 'armas'],
   },
   football: {
-    amb: ['estadio', 'anotacion', 'casillas', 'barrizal', 'helado'],
+    amb: ['estadio', 'anotacion', 'cruce', 'barrizal', 'helado'],
     suelos: ['cesped', 'tierra', 'nieve', 'losas', 'roca', 'liso'],
     e: ['pelota', 'casco', 'guante', 'hombrera', 'poste', 'dientes', 'hierba', 'charco', 'rocas', 'calavera', 'escombros', 'huesos'],
   },
@@ -380,7 +382,11 @@ $('suelo2').value = 'ladrillos';
 function leerOpciones() {
   const elementos = {};
   for (const [id] of ELEMENTOS) elementos[id] = Number($('e_' + id).value);
-  return { tamano: Number($('tamano').value), escala: Number($('escala').value), suelo: $('suelo').value,
+  // ovaladas: "60x35" va en "ovalo", y "tamano" es el diámetro de una redonda de la misma superficie
+  // (lo usan los cálculos de cuántas cosas caben)
+  const tam = $('tamano').value, ovalo = tam.includes('x') ? tam : '';
+  const tamano = ovalo ? Math.round(Math.sqrt(ovalo.split('x').reduce((a, b) => a * b, 1))) : Number(tam);
+  return { tamano, ovalo, escala: Number($('escala').value), suelo: $('suelo').value,
            iman: $('iman').value === '0' ? '' : $('iman').value, detalle: $('detalle').value, textura: $('textura').value,
            desgaste: $('desgaste').checked, desnivel: $('desnivel').value, hueca: $('hueca').checked, tapa: $('tapa').checked,
            placa: $('placa').value, nombre: $('nombre').value.trim(), titulo: $('titulo').value.trim(), estiloPlaca: $('estiloPlaca').value,
@@ -399,6 +405,7 @@ function ponerOpciones(o) {
     if (o[id] !== undefined) $(id).value = o[id];
   $('dorsal').value = o.dorsal || ''; $('dorsalSitio').value = o.dorsalSitio || 'canto'; $('agujero').value = o.agujero || ''; $('simbolo').value = o.simbolo || '';
   if (!LETRAS_PLACA[o.letra]) $('letra').value = 'sans';     // una letra que en esta copia no está
+  if (o.ovalo) $('tamano').value = o.ovalo;
   $('iman').value = o.iman || '0';
   for (const id of ['desgaste', 'hueca', 'tapa', 'florBaldosas', 'medallon']) $(id).checked = !!o[id];
   $('semilla').value = o.semilla || 1;
@@ -447,7 +454,7 @@ function pedirPeana() {
       const { mesh, tipoDe, avisos, sueltos, volSuelto, vol: volumen, caja, numTri } = await crearPeana(op);
       tiposActuales = tipoDe;
       mallaActual = mesh;
-      mostrar(mallaActual, op.tamano);
+      mostrar(mallaActual, medida(op, true));
       const vol = volumen / 1000;
       // lo que queda suelto se quita; si es solo polvo (menos de 0,2 mm³) no merece la pena alarmar
       const lineas = [sueltos === 0 ? '✅ Una sola pieza, lista para imprimir'
@@ -456,9 +463,9 @@ function pedirPeana() {
       if (op.tapa) lineas.push('Solo tapa: lámina de 1,2 mm para pegar encima de tu peana');
       else if (op.hueca) lineas.push('Hueca por debajo: imprímela inclinada o con soportes, no apoyada boca abajo en la plataforma (haría ventosa y guardaría resina dentro)');
       const sinSitio = avisos.filter(a => NOMBRES_AVISO[a]);
-      if (sinSitio.length) lineas.push(`ℹ️ No caben ${sinSitio.map(a => NOMBRES_AVISO[a]).join(' ni ')} a escala real en una peana de ${op.tamano} mm`);
+      if (sinSitio.length) lineas.push(`ℹ️ No caben ${sinSitio.map(a => NOMBRES_AVISO[a]).join(' ni ')} a escala real en una peana de ${medida(op)} mm`);
       for (const a of avisos) if (OTROS_AVISOS[a]) lineas.push('ℹ️ ' + OTROS_AVISOS[a]);
-      if (op.placa === 'suelta') lineas.push('Placa suelta: la cara de dentro encaja en el lateral de una peana de ' + op.tamano + ' mm');
+      if (op.placa === 'suelta') lineas.push('Placa suelta: la cara de dentro encaja en el lateral de una peana de ' + medida(op) + ' mm');
       lineas.push(`Resina aprox.: <b>${vol.toFixed(1)} ml</b>`, `Alto total: ${(caja.max[2] - caja.min[2]).toFixed(1)} mm`,
         `Triángulos: ${numTri.toLocaleString('es')}`, `Generada en ${((performance.now() - t0) / 1000).toFixed(1)} s`);
       $('info').innerHTML = lineas.join('<br>');
@@ -579,7 +586,8 @@ lienzo.addEventListener('pointerup', (e) => {
   const tocado = rayo.intersectObject(malla)[0];
   if (!tocado) return;
   const p = malla.worldToLocal(tocado.point.clone());
-  if (Math.hypot(p.x, p.y) > Number($('tamano').value) / 2 - 1.5) {
+  const [ta, tb] = $('tamano').value.split('x').map(Number), ra = ta / 2 - 1.5, rb = (tb || ta) / 2 - 1.5;
+  if ((p.x / ra) ** 2 + (p.y / rb) ** 2 > 1) {
     $('marcaInfo').textContent = 'Pincha encima de la peana, no en el lateral.';
     return;
   }
@@ -604,7 +612,7 @@ $('lote').onclick = async () => {
       archivos.push({ nombre: nombreDe(op), datos: stlDe(mesh) });
     }
     aviso.innerHTML = '<span>Preparando el ZIP…</span>';
-    await guardarArchivo(`lote-${n}-peanas-${op0.tamano}mm-${op0.suelo}.zip`, hacerZip(archivos));
+    await guardarArchivo(`lote-${n}-peanas-${medida(op0)}mm-${op0.suelo}.zip`, hacerZip(archivos));
   } catch (e) {
     console.error(e); avisar('El lote falló: ' + (e.message || e));
   }
@@ -693,7 +701,7 @@ $('equipo').onclick = async () => {
       archivos.push({ nombre: nombre + '.stl', datos: stlDe(mesh) });
     }
     aviso.innerHTML = '<span>Preparando el ZIP…</span>';
-    await guardarArchivo(`equipo-${jugadores.length}-jugadores-${op0.tamano}mm.zip`, hacerZip(archivos));
+    await guardarArchivo(`equipo-${jugadores.length}-jugadores-${medida(op0)}mm.zip`, hacerZip(archivos));
     if (op0.placa === 'no') avisar('Sin placa: solo salen los dorsales en el canto.');
   } catch (e) {
     console.error(e); avisar('El equipo falló: ' + (e.message || e));

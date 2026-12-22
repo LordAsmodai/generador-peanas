@@ -12,7 +12,7 @@ function pasoDesnivel(c) {
     // Roca elevada: una peña de cima casi plana donde poner la figura
     const hp = 0.25 * mm;                                   // unos 25 cm de alto
     const [cx, cy] = c.enBorde(entre(0, 360), Rt * entre(0.05, 0.18));
-    const rp = Rt * 0.52, s = semR + 201;
+    const rp = c.Req * 0.52, s = semR + 201;
     const radio = (t) => rp * (1 + 0.16 * ruido(Math.cos(t) * 1.3, Math.sin(t) * 1.3, 2, s));
     const pts = [];
     for (let i = 0; i < 64; i++) { const t = i / 64 * Math.PI * 2, r = radio(t); pts.push([cx + Math.cos(t) * r, cy + Math.sin(t) * r]); }
@@ -33,7 +33,7 @@ function pasoDesnivel(c) {
     c.poner('escalon', peña);
     c.elevarSuelo = false;                                  // el suelo queda debajo; sólo suben los objetos
     c.alt = (x, y) => {
-      if (c.radioDentro && Math.hypot(x, y) > c.radioDentro) return 0;   // encima del aro no hay escalón
+      if (c.margenAro != null && c.fueraDe(x, y, -c.margenAro)) return 0;   // encima del aro no hay escalón
       const dx = x - cx, dy = y - cy;
       return Math.hypot(dx, dy) < radio(Math.atan2(dy, dx)) - 0.8 ? hp : 0;
     };
@@ -44,12 +44,13 @@ function pasoDesnivel(c) {
     // Escalones en arco: tres gradas bajas en curva que suben hacia un lado del fondo,
     // como un trozo de escalinata redonda
     const n = 3, hp = Math.max(0.9, 0.07 * mm);
-    const [px, py] = c.enBorde(entre(55, 125), Rt * 1.2);   // centro de los arcos, fuera de la peana
-    const R = (i) => Rt * (0.82 - 0.2 * i);
+    const aa = entre(55, 125), Ra = c.radioEn(aa);           // (en las ovaladas, según el radio en esa dirección)
+    const px = Math.cos(aa * Math.PI / 180) * Ra * 1.2, py = Math.sin(aa * Math.PI / 180) * Ra * 1.2;   // centro de los arcos, fuera de la peana
+    const R = (i) => Ra * (0.82 - 0.2 * i);
     const piedra = Math.max(2.2, 0.3 * mm);
     for (let i = 0; i < n; i++) {
       const arriba = H + (i + 1) * hp + (capaContinua ? 0.5 : 0.3), alto = arriba - (H - E);
-      const zona = CS.circle(c.radioDentro ?? Rt + 1, 96).intersect(CS.circle(R(i), 160).translate([px, py]));
+      const zona = c.contorno(c.margenAro != null ? -c.margenAro : 1, 96).intersect(CS.circle(R(i), 160).translate([px, py]));
       if (zona.isEmpty()) continue;
       let esc = M.extrude(zona, alto).translate([0, 0, H - E]);
       // juntas en la cara curva: una horizontal por hilada y verticales a matajunta
@@ -59,7 +60,7 @@ function pasoDesnivel(c) {
         juntas.push(M.extrude(CS.circle(R(i) + 0.3, 160).subtract(CS.circle(R(i) - 0.3, 160)), 0.3).translate([px, py, z0 + hp - 0.15]));
         for (let t = off; t < Math.PI * 2; t += dA) {
           const x = px + Math.cos(t) * R(i), y = py + Math.sin(t) * R(i);
-          if (Math.hypot(x, y) < Rt + 1) juntas.push(M.cube([0.6, 0.3, hp], true).rotate([0, 0, t * 180 / Math.PI]).translate([x, y, z0 + hp / 2]));
+          if (!c.fueraDe(x, y, 1)) juntas.push(M.cube([0.6, 0.3, hp], true).rotate([0, 0, t * 180 / Math.PI]).translate([x, y, z0 + hp / 2]));
         }
       }
       esc = esc.subtract(M.union(juntas));
@@ -70,7 +71,7 @@ function pasoDesnivel(c) {
     }
     c.elevarSuelo = !capaContinua;
     c.alt = (x, y) => {
-      if (c.radioDentro && Math.hypot(x, y) > c.radioDentro) return 0;   // encima del aro no hay escalón
+      if (c.margenAro != null && c.fueraDe(x, y, -c.margenAro)) return 0;   // encima del aro no hay escalón
       const d = Math.hypot(x - px, y - py);
       let h = 0;
       for (let i = 0; i < n; i++) if (d < R(i) - 0.5) h = (i + 1) * hp;
@@ -84,14 +85,15 @@ function pasoDesnivel(c) {
   const hp = 0.2 * mm;
   const a = entre(65, 115);                                 // suben hacia el fondo: se ven de frente
   const ux = Math.cos(a * Math.PI / 180), uy = Math.sin(a * Math.PI / 180);
-  const d0 = Rt * (n === 2 ? entre(-0.42, -0.3) : entre(-0.12, 0.1));
-  const fondo = Rt * 0.42;                                  // fondo de cada escalón
+  const Ra = c.radioEn(a);                                  // radio en la dirección en que suben
+  const d0 = Ra * (n === 2 ? entre(-0.42, -0.3) : entre(-0.12, 0.1));
+  const fondo = Ra * 0.42;                                  // fondo de cada escalón
   const piedra = 0.4 * mm;                                  // sillares de 40 cm
   for (let i = 0; i < n; i++) {
     const x0 = d0 + i * fondo;
     const arriba = H + (i + 1) * hp + (capaContinua ? 0.5 : 0.3), alto = arriba - (H - E);
     // se construye mirando hacia +x y luego se gira
-    const zona = CS.circle(c.radioDentro ?? Rt + 1, 96).rotate(-a).intersect(CS.square([Rt * 3, Rt * 3]).translate([x0, -Rt * 1.5]));
+    const zona = c.contorno(c.margenAro != null ? -c.margenAro : 1, 96).rotate(-a).intersect(CS.square([Rt * 3, Rt * 3]).translate([x0, -Rt * 1.5]));
     if (zona.isEmpty()) continue;
     let esc = M.extrude(zona, alto).translate([0, 0, H - E]);
     // juntas de los sillares en la cara de delante: verticales a matajunta y una horizontal por escalón
@@ -110,7 +112,7 @@ function pasoDesnivel(c) {
   }
   c.elevarSuelo = !capaContinua;                            // las losas suben y forman la terraza
   c.alt = (x, y) => {
-    if (c.radioDentro && Math.hypot(x, y) > c.radioDentro) return 0;   // encima del aro no hay escalón
+    if (c.margenAro != null && c.fueraDe(x, y, -c.margenAro)) return 0;   // encima del aro no hay escalón
     const d = x * ux + y * uy;
     let h = 0;
     for (let i = 0; i < n; i++) if (d > d0 + i * fondo + 0.5) h = (i + 1) * hp;

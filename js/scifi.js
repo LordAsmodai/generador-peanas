@@ -87,21 +87,22 @@ function pasoAlambre(c) {
   const { M, N, Rt, mm, op } = c;
   const n = Math.min(N.alambre, op.tamano <= 40 ? 1 : 2);
   for (let i = 0; i < n; i++) {
-    let largo = Rt * 1.3;
     const Rc = Math.max(1.6, 0.11 * mm), r = 0.2, paso = Math.max(1.6, Rc * 1.05);
-    // a qué distancia del centro va el rollo para que quepa entero (si no, al recortar el borde quedan trozos sueltos)
-    const distRollo = () => Math.sqrt(Math.max(0, (Rt - 0.4 - Rc) ** 2 - (largo / 2) ** 2));
-    let d = distRollo();
-    let ang, cx, cy;
-    for (let intento = 0; intento < 12; intento++) {         // con escalones, un sitio todo a la misma altura
+    // sitio: tumbado a lo largo del borde, entero dentro de la peana y (con escalones) todo a la misma altura
+    let ang, cx, cy, largo, d;
+    for (let intento = 0; intento < 14; intento++) {
       const n0 = c.ocupado.length, nuevo = c.tomarHueco(70, 0, 360, true);
       if (nuevo === null) break;
       ang = nuevo;
-      [cx, cy] = c.enBorde(ang, d);
-      const tx = -Math.sin(ang * Math.PI / 180) * largo / 2, ty = Math.cos(ang * Math.PI / 180) * largo / 2;
-      if (!c.alt || intento === 11 || [-1, -0.5, 0.5, 1].every(s => c.alturaPareja(cx + tx * s, cy + ty * s, Rc))) break;
+      const Ra = c.radioEn(ang);
+      largo = Ra * (intento < 6 ? 1.3 : 0.75);                  // si no hay sitio, un rollo más corto
+      d = Math.sqrt(Math.max(0, (Ra - 0.4 - Rc) ** 2 - (largo / 2) ** 2));
+      cx = Math.cos(ang * Math.PI / 180) * d; cy = Math.sin(ang * Math.PI / 180) * d;
+      const ex = -Math.sin(ang * Math.PI / 180) * largo / 2, ey = Math.cos(ang * Math.PI / 180) * largo / 2;
+      const cabe = [-1, 1].every(s => !c.fueraDe(cx + ex * s, cy + ey * s, -(Rc + 0.4)));
+      const llano = !c.alt || [-1, -0.5, 0.5, 1].every(s => c.alturaPareja(cx + ex * s, cy + ey * s, Rc));
+      if (intento === 13 || (cabe && llano)) break;
       if (c.ocupado.length > n0) c.ocupado.pop();
-      if (intento === 5) { largo = Rt * 0.75; d = distRollo(); }   // no hay sitio llano: un rollo más corto
     }
     const tx = -Math.sin(ang * Math.PI / 180), ty = Math.cos(ang * Math.PI / 180);     // a lo largo del borde
     const nx = Math.cos(ang * Math.PI / 180), ny = Math.sin(ang * Math.PI / 180);

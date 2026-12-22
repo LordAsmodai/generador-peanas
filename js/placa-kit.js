@@ -9,7 +9,7 @@ const KIT_PIEZAS = {};        // pieza → { vp: Float32Array, tv: Uint32Array }
 // Carga un archivo de kit/ (cargarScript está en placa.js)
 const cargarArchivoKit = (archivo) => cargarScript('kit/' + archivo + '.js');
 
-const esKit = (op) => op.estiloPlaca?.startsWith('kit:') && KIT.formas[op.estiloPlaca.slice(4)];
+const esKit = (op) => !op.ovalo && op.estiloPlaca?.startsWith('kit:') && KIT.formas[op.estiloPlaca.slice(4)];
 const usaPlaca = (op) => op.placa === 'pegada' || op.placa === 'suelta';
 // Adornos elegidos: lista de piezas
 function adornosDe(op) {

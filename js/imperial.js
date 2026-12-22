@@ -130,7 +130,7 @@ function simboloCanto(c, ang) {
   const { M, H } = c;
   const alto = Math.min(3.4, H * 0.72), z0 = (H - alto) / 2, rMid = radioLateral(c, z0 + alto / 2);
   const m = M.extrude(florDeLis(c, alto), 0.6).translate([0, z0, -0.15]).refineToLength(0.35);
-  c.fuera.push(['letras', doblar(m, ang, (z) => radioLateral(c, z), rMid)]);
+  c.fuera.push(['letras', doblar(m, ang, (z) => radioLateral(c, z), rMid, c)]);
 }
 
 // ------------------------------------------------------------------

@@ -26,7 +26,7 @@ const NIVEL_MARCA = { cristales: 2, setas: 2 };
 // Lleva la marca dentro de la peana y calcula su ángulo (90 = fondo, 270 = delante)
 function sitioMarca(c, m) {
   let { x, y } = m;
-  const d = Math.hypot(x, y), lim = c.Rt - 1;
+  const d = Math.hypot(x, y), lim = c.radioEn(d > 0.5 ? Math.atan2(y, x) * 180 / Math.PI : 270) - 1;
   if (d > lim) { x *= lim / d; y *= lim / d; }
   return { x, y, d: Math.min(d, lim), ang: d > 0.5 ? Math.atan2(y, x) * 180 / Math.PI : 270 };
 }
@@ -88,7 +88,7 @@ function pasoMarcas(c) {
     // Si la marca está tan al borde que la pieza se saldría (y se cortaría), se mete lo justo hacia dentro
     const b = piezas[0][1].boundingBox();
     const radioPieza = Math.max(b.max[0] - b.min[0], b.max[1] - b.min[1]) / 2;
-    const cabe = Math.max(0, c.Rt - 0.3 - radioPieza);
+    const cabe = Math.max(0, c.radioEn(s.ang) - 0.3 - radioPieza);
     if (radioPieza < c.Rt * 0.5 && s.d > cabe) { s.x *= cabe / s.d; s.y *= cabe / s.d; }   // (un muro largo, no)
     const dx = s.x - (b.min[0] + b.max[0]) / 2, dy = s.y - (b.min[1] + b.max[1]) / 2;
     // todo sube junto según el terreno de la marca (si no, en un desnivel una pieza podría quedarse
