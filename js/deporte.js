@@ -187,7 +187,7 @@ function pasoLineas(c) {
   if (ml && !linea && !marcas) linea = 'centro';        // se marcó una línea: al menos esa sale
   const cuadros = op.cuadros && op.suelo === 'cesped';
   if (!marcas && !linea && !cuadros) return;
-  const S = 34, k = mm / 17.8, gruesa = 3 * k, fina = 0.9, brazo = 2.6, wCruz = 1.1;
+  const S = 34, k = mm / 17.8, gruesa = 3 * k, fina = 0.9, brazo = 1.5, wCruz = 0.6;   // cruz de 3 mm de punta a punta
   const capa = ['cesped', 'roca', 'nieve'].includes(op.suelo);
   const zTop = capa ? 0.68 : c.altoSuelo + 0.05;               // alto de las rayas sobre la peana
   // una esquina de casilla cae dentro de la peana, a un lado de la figura (o en la marca); las demás, cada 34 mm
