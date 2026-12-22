@@ -176,26 +176,43 @@ function pasoDientes(c) {
 //  - op.lineaCampo: una de las líneas grandes, siempre en el borde de una casilla:
 //    'banda' (borde del campo: fuera no hay casillas), 'centro' (centro del campo, la línea de melé),
 //    'zona' (la que separa la zona ancha) o 'anotacion' (la de la zona de anotación, con el poste)
+//  - una marca "lineaV" / "lineaH" (Marcar sitio) dice por dónde pasa la línea, y de qué lado a cuál
+//  - op.cuadros: en el césped, las casillas alternas segadas un poco más altas (c.cuadro, para suelo.js)
 // Va antes del suelo: c.distLinea le dice al césped dónde allanarse para que las rayas se vean
 function pasoLineas(c) {
   const { M, op, H, E, Rt, mm } = c;
   const marcas = op.lineas === 'cruces' || op.lineas === 'cuadricula' ? op.lineas : '';
-  const linea = ['banda', 'centro', 'zona', 'anotacion'].includes(op.lineaCampo) ? op.lineaCampo : '';
-  if (!marcas && !linea) return;
+  const ml = (op.marcas || []).find(m => m.tipo === 'lineaV' || m.tipo === 'lineaH');
+  let linea = ['banda', 'centro', 'zona', 'anotacion'].includes(op.lineaCampo) ? op.lineaCampo : '';
+  if (ml && !linea && !marcas) linea = 'centro';        // se marcó una línea: al menos esa sale
+  const cuadros = op.cuadros && op.suelo === 'cesped';
+  if (!marcas && !linea && !cuadros) return;
   const S = 34, k = mm / 17.8, gruesa = 3 * k, fina = 0.9, brazo = 2.6, wCruz = 1.1;
   const capa = ['cesped', 'roca', 'nieve'].includes(op.suelo);
   const zTop = capa ? 0.68 : c.altoSuelo + 0.05;               // alto de las rayas sobre la peana
-  // una esquina de casilla cae dentro de la peana, a un lado de la figura; las demás, cada 34 mm
-  const [px, py] = c.enBorde(entre(0, 360), c.Req * entre(0.35, 0.55));
+  // una esquina de casilla cae dentro de la peana, a un lado de la figura (o en la marca); las demás, cada 34 mm
+  let px, py, vertical;
+  if (ml) { const st = sitioMarca(c, ml); px = st.x; py = st.y; vertical = ml.tipo === 'lineaV'; }
+  else [px, py] = c.enBorde(entre(0, 360), c.Req * entre(0.35, 0.55));
   const xs = [], ys = [];
   for (let i = -6; i <= 6; i++) {
     if (Math.abs(px + i * S) < c.tx + 3) xs.push(px + i * S);
     if (Math.abs(py + i * S) < c.ty + 3) ys.push(py + i * S);
   }
   // la línea grande pasa por esa esquina: de arriba abajo (x fija) o de lado a lado (y fija)
-  const vertical = azar() < 0.5, pos = vertical ? px : py, fuera = Math.sign(pos) || 1;
+  if (!ml) vertical = azar() < 0.5;
+  const pos = vertical ? px : py, fuera = Math.sign(pos) || 1;
   // con línea de banda, más allá de la línea ya no es campo: ahí no hay casillas
   const enCampo = (x, y) => linea !== 'banda' || ((vertical ? x : y) - pos) * fuera < -0.5;
+  if (cuadros) c.cuadro = (x, y) => {
+    // césped segado a cuadros, como un tablero: las casillas "pares" un poco más altas, y en cada una
+    // las franjas del corte van en una dirección (se nota al pincel seco)
+    if (!enCampo(x, y)) return 0;
+    const u = (x - px) / S, v = (y - py) / S, i = Math.floor(u), j = Math.floor(v);
+    const borde = Math.min(u - i, i + 1 - u, v - j, j + 1 - v) * S;   // mm hasta el borde de la casilla
+    const par = (i + j) & 1, t = Math.min(1, borde / 0.6);
+    return t * (par ? 0.22 : 0) + 0.035 * Math.sin((par ? x : y) * 2.2);
+  };
   const tramos = [], L = Rt * 2.2;                              // [x1, y1, x2, y2, ancho]
   if (marcas === 'cuadricula') {
     for (const x of xs) if (linea !== 'banda' || (x - pos) * fuera < -0.5)

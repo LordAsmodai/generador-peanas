@@ -126,10 +126,14 @@ function sueloIndustrial(c) {
 // ------------------------------------------------------------------
 //  La flor de lis en relieve en el canto de la peana
 // ------------------------------------------------------------------
+// (con op.simbolo 'escudo', en vez de la flor va tu escudo: escudo.js)
 function simboloCanto(c, ang) {
   const { M, H } = c;
-  const alto = Math.min(3.4, H * 0.72), z0 = (H - alto) / 2, rMid = radioLateral(c, z0 + alto / 2);
-  const m = M.extrude(florDeLis(c, alto), 0.6).translate([0, z0, -0.15]).refineToLength(0.35);
+  const alto = Math.min(3.4, H * 0.72), rMid = radioLateral(c, H / 2);
+  const forma = c.op.simbolo === 'escudo' ? formaEscudo(c, alto, alto * 2.2) : florDeLis(c, alto);
+  if (!forma) { c.avisos.push('escudo-falta'); return; }
+  const b = forma.bounds(), z0 = (H - (b.max[1] - b.min[1])) / 2 - b.min[1];   // centrada en el canto
+  const m = M.extrude(forma, 0.6).translate([0, z0, -0.15]).refineToLength(0.35);
   c.fuera.push(['letras', doblar(m, ang, (z) => radioLateral(c, z), rMid, c)]);
 }
 

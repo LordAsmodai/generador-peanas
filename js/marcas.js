@@ -18,6 +18,8 @@ const MARCABLES = [
   ['hoguera', 'Hoguera'], ['cadenas', 'Cadena con grillete'], ['libros', 'Libros'], ['huesos', 'Huesos'],
   ['casquillos', 'Casquillos'], ['municion', 'Caja de munición'], ['poste', 'Poste de anotación'], ['dientes', 'Dientes'],
   ['pelota', 'Pelota con pinchos'], ['casco', 'Casco'], ['guante', 'Guante'], ['hombrera', 'Hombrera'],
+  ['lineaV', 'Línea del campo ↕ (de delante a atrás)'], ['lineaH', 'Línea del campo ↔ (de lado a lado)'],
+  ['escudo', 'Tu escudo (en el suelo)'],
   ['agujero', 'Agujero para el pie'],          // no es un elemento: lo hace montar() (base.js)
 ];
 // Cuánto de cada cosa sale en una marca (el mismo "nivel" que en los deslizadores)
@@ -33,7 +35,7 @@ function sitioMarca(c, m) {
 
 function pasoReservarMarcas(c) {
   for (const m of c.op.marcas || []) {
-    if (m.tipo === 'agujero') continue;
+    if (m.tipo === 'agujero' || m.tipo === 'lineaV' || m.tipo === 'lineaH') continue;
     const s = sitioMarca(c, m);
     if (s.d > c.Rt * 0.45) c.ocupado.push([s.ang, 30]);   // solo las de cerca del borde quitan sitio en el borde
   }

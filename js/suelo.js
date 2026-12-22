@@ -121,10 +121,13 @@ function pasoSuelo(c) {
   }
   if (op.suelo === 'cesped') {
     // Tierra ondulada con matas de hierba por todas partes
-    capa(tipoSuelo, 0.35, (x, y) => 0.3 * fbm(x * 0.3, y * 0.3, 0, semR) + 0.05 * fbm(x * 3, y * 3, 2, semR + 4) + 0.2);
+    // (con césped a cuadros, el terreno es más llano para que se lean las casillas)
+    const ond = c.cuadro ? 0.12 : 0.3;
+    capa(tipoSuelo, 0.35, (x, y) => ond * fbm(x * 0.3, y * 0.3, 0, semR) + 0.05 * fbm(x * 3, y * 3, 2, semR + 4) + 0.2 + (c.cuadro ? c.cuadro(x, y) : 0));
     for (let i = 0; i < 24 * k; i++) {
       const [x, y] = c.enBorde(entre(0, 360), Rt * Math.sqrt(entre(0.02, 0.92)));
       if (c.fueraZona?.(x, y) || (c.distLinea && c.distLinea(x, y) < 1.5)) continue;
+      if (c.zonaEscudo && Math.hypot(x - c.zonaEscudo[0], y - c.zonaEscudo[1]) < c.zonaEscudo[2]) continue;
       poner('hierba', c.mata(entre(0.07, 0.12) * mm).translate([x, y, H]));
     }
     return;

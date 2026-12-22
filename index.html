@@ -110,6 +110,9 @@
         <option value="cuadricula">Rayas de las casillas</option>
       </select>
     </label>
+    <label class="fila" data-genero="football" title="Las casillas alternas con la hierba segada un poco más alta, como un campo de verdad (solo con suelo de césped)">Césped a cuadros
+      <input id="cuadros" type="checkbox">
+    </label>
     <label class="fila" data-genero="football" title="Una de las líneas grandes del campo, pintada siguiendo el borde de las casillas">Línea del campo
       <select id="lineaCampo">
         <option value="no" selected>No</option>
@@ -198,8 +201,19 @@
       </select>
     </label>
     <label class="fila" title="En relieve en el lateral de la peana">Símbolo en el canto
-      <select id="simbolo"><option value="" selected>Ninguno</option><option value="flor">Flor de lis</option></select>
+      <select id="simbolo"><option value="" selected>Ninguno</option><option value="flor">Flor de lis</option><option value="escudo">Mi escudo</option></select>
     </label>
+    <div class="fila escudo" title="Una imagen en blanco y negro: lo oscuro sale en relieve (o lo que no es transparente)">Mi escudo
+      <span class="escudoCaja">
+        <canvas id="escudoVista" width="40" height="40"></canvas>
+        <button id="escudoElegir" type="button">Elegir imagen…</button>
+        <input id="escudoArchivo" type="file" accept="image/*" hidden>
+      </span>
+    </div>
+    <div class="linea">
+      <label class="mini" title="Lo que sale en relieve pasa a ser el fondo, y al revés"><input id="escudoInvertir" type="checkbox"> Invertir colores</label>
+      <label class="mini" title="El escudo en relieve en el suelo, delante (o donde lo marques con «Marcar sitio»)"><input id="escudoSuelo" type="checkbox"> También en el suelo</label>
+    </div>
     <label class="fila">Estilo
       <select id="estiloPlaca">
         <optgroup label="Sencillas (cualquier tamaño)">
@@ -249,7 +263,7 @@
 
   <h2>Equipo entero <small>(una peana por jugador)</small></h2>
   <textarea id="equipoLista" rows="5" spellcheck="false" aria-label="Lista de jugadores"
-    placeholder="Un jugador por línea: dorsal; nombre; posición&#10;1; Grimgor; Blitzer&#10;2; Snorri; Lanzador&#10;(la posición sale de título; puedes pegarla de una hoja de cálculo)"></textarea>
+    placeholder="Un jugador por línea: dorsal; nombre; posición&#10;1; Grimgor; Blitzer&#10;2; Snorri; Lanzador&#10;12; Grug; Ogro; 50mm   ← con tamaño, va en esa peana&#10;(la posición sale de título; puedes pegarla de una hoja de cálculo)"></textarea>
   <div class="linea">
     <label class="mini" title="Todas con la misma semilla (iguales salvo el nombre); si no, cada una distinta"><input id="equipoIgual" type="checkbox"> Misma decoración</label>
     <button id="equipo" title="Usa las opciones de arriba; cambia nombre, dorsal y título de cada uno">Generar equipo (ZIP)</button>
@@ -303,6 +317,7 @@
 <script src="js/fantasia.js"></script>
 <script src="js/scifi.js"></script>
 <script src="js/marcas.js"></script>
+<script src="js/escudo.js"></script>
 <script src="js/placa.js"></script>
 <script src="kit/indice.js"></script>
 <script src="js/placa-kit.js"></script>

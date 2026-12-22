@@ -121,7 +121,7 @@ const COLORES = {
   metal: 0x3c3f44, ladrillo: 0x9a5a45, madera: 0x8a5f37, lapida: 0x8b8695, placa: 0x4a4458, letras: 0xd9b45a, adorno: 0xb98a52,
   cuero: 0x7a4a2b, casco: 0x9c2f2a, suelo_chapas: 0x5d6068, suelo_rejilla: 0x5d6068,
   suelo_hexagonos: 0xcfc3a4, suelo_ladrillos: 0x9a4f3c, flor_suelo: 0xc9a43a, marco: 0x6e7078,
-  brasas: 0x7a2e12, cable: 0x2a2b30, laton: 0xc9a043, municion: 0x56613f, poste: 0xff7a1a, sangre: 0x7d1414, linea: 0xf0f0ea,
+  brasas: 0x7a2e12, cable: 0x2a2b30, laton: 0xc9a043, municion: 0x56613f, poste: 0xff7a1a, sangre: 0x7d1414, linea: 0xf0f0ea, escudo: 0xd8c27a,
   cera: 0xe2d8bd, llama: 0xffb040, sello: 0x9a1f22, pergamino: 0xd8c49a,
 };
 const BRILLAN = new Set(['lava', 'agua', 'suelo_nieve', 'letras', 'placa', 'llama', 'linea']);   // estos no se oscurecen con el "lavado"
@@ -381,6 +381,98 @@ for (const b of document.querySelectorAll('#generos button')) b.onclick = () => 
 for (const o of $('suelo').options) $('suelo2').add(new Option(o.text, o.value));
 $('suelo2').value = 'ladrillos';
 
+// =====================================================================
+//  Mi escudo: la imagen se reduce a unos 120 píxeles y se queda en blanco
+//  y negro. Se guarda como tiras de píxeles por fila (ver escudo.js) en
+//  este navegador, en las recetas y en los enlaces.
+// =====================================================================
+const CLAVE_ESCUDO = 'generador-peanas.escudo';
+let escudo = null;
+try { escudo = JSON.parse(localStorage.getItem(CLAVE_ESCUDO)) || null; } catch {}
+// tiras <-> filas de píxeles (true = relieve)
+function aTiras(filas, w) {
+  return filas.map(f => {
+    const t = [];
+    for (let x = 0; x < w; ) {
+      if (!f[x]) { x++; continue; }
+      const a = x; while (x < w && f[x]) x++;
+      t.push(a.toString(36) + '-' + x.toString(36));
+    }
+    return t.join(',');
+  }).join(';');
+}
+function deTiras(e) {
+  return e.f.split(';').map(fila => {
+    const f = new Array(e.w).fill(false);
+    if (fila) for (const r of fila.split(',')) { const [a, b] = r.split('-').map(v => parseInt(v, 36)); for (let x = a; x < b; x++) f[x] = true; }
+    return f;
+  });
+}
+function pintarEscudo() {
+  const lienzoE = $('escudoVista'), g = lienzoE.getContext('2d');
+  g.clearRect(0, 0, 40, 40);
+  if (!escudo) { g.fillStyle = '#999'; g.font = '22px sans-serif'; g.textAlign = 'center'; g.fillText('?', 20, 28); return; }
+  const esc = Math.min(40 / escudo.w, 40 / escudo.h), ox = (40 - escudo.w * esc) / 2, oy = (40 - escudo.h * esc) / 2;
+  g.fillStyle = '#3a3226';
+  deTiras(escudo).forEach((f, j) => f.forEach((v, i) => { if (v) g.fillRect(ox + i * esc, oy + j * esc, esc + 0.3, esc + 0.3); }));
+}
+function ponerEscudo(e) {
+  escudo = e;
+  try { localStorage.setItem(CLAVE_ESCUDO, JSON.stringify(e)); } catch {}
+  pintarEscudo();
+}
+// Lee la imagen: si tiene transparencia, el relieve es lo que no es transparente; si no, lo oscuro
+async function leerImagenEscudo(archivo) {
+  const img = await createImageBitmap(archivo);
+  const T = 120, esc = T / Math.max(img.width, img.height);
+  const w = Math.max(1, Math.round(img.width * esc)), h = Math.max(1, Math.round(img.height * esc));
+  const lz = document.createElement('canvas'); lz.width = w; lz.height = h;
+  const g = lz.getContext('2d'); g.drawImage(img, 0, 0, w, h);
+  const d = g.getImageData(0, 0, w, h).data;
+  let transparentes = 0;
+  for (let i = 3; i < d.length; i += 4) if (d[i] < 128) transparentes++;
+  const conAlfa = transparentes > w * h * 0.05;
+  let filas = [];
+  for (let y = 0; y < h; y++) {
+    const f = [];
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4, lum = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2];
+      f.push(conAlfa ? d[i + 3] >= 128 : lum < 128);
+    }
+    filas.push(f);
+  }
+  return recortar(filas, w);
+}
+// quita los márgenes vacíos
+function recortar(filas, w) {
+  let x0 = w, x1 = 0, y0 = filas.length, y1 = 0;
+  filas.forEach((f, y) => f.forEach((v, x) => { if (v) { x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1); } }));
+  if (x1 <= x0) return null;
+  const nuevas = filas.slice(y0, y1).map(f => f.slice(x0, x1));
+  return { w: x1 - x0, h: y1 - y0, f: aTiras(nuevas, x1 - x0) };
+}
+$('escudoElegir').onclick = () => $('escudoArchivo').click();
+$('escudoArchivo').addEventListener('change', async () => {
+  const a = $('escudoArchivo').files[0];
+  $('escudoArchivo').value = '';
+  if (!a) return;
+  try {
+    const e = await leerImagenEscudo(a);
+    if (!e) { avisar('En esa imagen no hay nada que poner en relieve: prueba con «Invertir colores».'); return; }
+    $('escudoInvertir').checked = false;
+    ponerEscudo(e);
+    if (!$('simbolo').value && !$('escudoSuelo').checked) $('simbolo').value = 'escudo';
+    pedirPeana();
+  } catch (err) { console.error(err); avisar('No se pudo leer esa imagen: prueba con un PNG o un JPG.'); }
+});
+$('escudoInvertir').addEventListener('change', () => {
+  if (!escudo) return;
+  const e = recortar(deTiras(escudo).map(f => f.map(v => !v)), escudo.w);
+  if (e) ponerEscudo(e);
+  pedirPeana();
+});
+pintarEscudo();
+
 function leerOpciones() {
   const elementos = {};
   for (const [id] of ELEMENTOS) elementos[id] = Number($('e_' + id).value);
@@ -395,7 +487,8 @@ function leerOpciones() {
            letra: $('letra').value, ladoPlaca: $('ladoPlaca').value, marcas: marcas.map(m => ({ ...m })),
            dorsal: $('dorsal').value.replace(/\D/g, '').slice(0, 3), dorsalSitio: $('dorsalSitio').value, agujero: $('agujero').value, simbolo: $('simbolo').value,
            florBaldosas: $('florBaldosas').checked, zona: $('zona').value, suelo2: $('suelo2').value, franjaTexto: $('franjaTexto').value.trim(),
-           lineas: $('lineas').value, lineaCampo: $('lineaCampo').value, medallon: $('medallon').checked, aro: $('aro').value, aroTexto: $('aroTexto').value.trim(),
+           lineas: $('lineas').value, lineaCampo: $('lineaCampo').value, cuadros: $('cuadros').checked,
+           escudo, escudoSuelo: $('escudoSuelo').checked, medallon: $('medallon').checked, aro: $('aro').value, aroTexto: $('aroTexto').value.trim(),
            adorno1: $('adorno1').value, version1: Number($('version1').value) || 0,
            adorno2: $('adorno2').value, version2: Number($('version2').value) || 0,
            semilla: Math.max(1, Number($('semilla').value) || 1), elementos };
@@ -409,7 +502,8 @@ function ponerOpciones(o) {
   if (!LETRAS_PLACA[o.letra]) $('letra').value = 'sans';     // una letra que en esta copia no está
   if (o.ovalo) $('tamano').value = o.ovalo;
   $('iman').value = o.iman || '0';
-  for (const id of ['desgaste', 'hueca', 'tapa', 'florBaldosas', 'medallon']) $(id).checked = !!o[id];
+  for (const id of ['desgaste', 'hueca', 'tapa', 'florBaldosas', 'medallon', 'cuadros', 'escudoSuelo']) $(id).checked = !!o[id];
+  if (o.escudo?.f) ponerEscudo(o.escudo);
   $('semilla').value = o.semilla || 1;
   for (const [id] of ELEMENTOS) ponerNivel(id, o.elementos?.[id] ?? 0);
   actualizarAdornos();
@@ -441,7 +535,8 @@ function actualizarBloqueos() {
 const aviso = $('aviso');
 const avisar = (texto) => { const p = document.createElement('div'); p.textContent = 'ℹ️ ' + texto; $('info').appendChild(p); };
 const NOMBRES_AVISO = { barriles: 'todos los barriles', cajas: 'todas las cajas', cofres: 'todos los cofres', lapidas: 'todas las lápidas' };
-const OTROS_AVISOS = { 'placa-tapa': 'Con "solo tapa" no se pone la placa con nombre: hazla suelta.', 'sin-nombre': 'Escribe un nombre para la placa.' };
+const OTROS_AVISOS = { 'placa-tapa': 'Con "solo tapa" no se pone la placa con nombre: hazla suelta.', 'sin-nombre': 'Escribe un nombre para la placa.',
+  'escudo-falta': 'Para poner tu escudo, elige primero una imagen en «Mi escudo».' };
 let pendiente = null, ocupadoGen = false;
 function pedirPeana() {
   clearTimeout(pendiente);
@@ -486,13 +581,14 @@ function aplicarAmbiente(nombre) {
   if (!a) return;
   $('suelo').value = a.suelo; $('textura').value = a.textura;
   // las opciones de templo vuelven a como salen de fábrica, salvo las que pida el ambiente
-  for (const [id, v] of Object.entries({ florBaldosas: false, zona: 'no', medallon: false, aro: 'no', lineas: 'no', lineaCampo: 'no', ...a.o })) {
+  for (const [id, v] of Object.entries({ florBaldosas: false, zona: 'no', medallon: false, aro: 'no', lineas: 'no', lineaCampo: 'no', cuadros: false, ...a.o })) {
     if ($(id).type === 'checkbox') $(id).checked = v; else $(id).value = v;
   }
   for (const [id] of ELEMENTOS) ponerNivel(id, a.e[id] ?? 0);
 }
 
 document.querySelectorAll('#opciones select, #opciones input').forEach(el => el.addEventListener('input', () => {
+  if (el.id === 'escudoArchivo' || el.id === 'escudoInvertir') return;     // esos van aparte (al leer la imagen)
   if (el.id === 'adorno1' || el.id === 'adorno2') rellenarVersiones(el.id.slice(-1), -1);
   if (el.id === 'estiloPlaca') actualizarAdornos();
   if (el.id === 'ambiente') aplicarAmbiente(el.value);
@@ -663,7 +759,8 @@ pintarRecetas();
 //  Equipo entero: una peana por jugador, todas en un ZIP. Cada línea es
 //  "dorsal; nombre; posición" (también vale con comas o tabuladores, que
 //  es lo que sale al pegar desde una hoja de cálculo). La posición va
-//  en el título; si no se pone, se queda el título de arriba.
+//  en el título; si no se pone, se queda el título de arriba. Si en la línea
+//  hay un tamaño ("40mm", "60x35mm"), ese jugador va en esa peana (los grandes).
 // =====================================================================
 const CLAVE_EQUIPO = 'generador-peanas.equipo';
 try { $('equipoLista').value = localStorage.getItem(CLAVE_EQUIPO) || ''; } catch {}
@@ -673,12 +770,15 @@ function leerEquipo(texto) {
   for (const linea of texto.split(/\r?\n/)) {
     let partes = linea.split(/\t|;|,/).map(s => s.trim()).filter(Boolean);
     if (!partes.length) continue;
+    let tam = '';
+    partes = partes.filter(p => { const t = p.match(/^(\d{2,3}(?:\s*[x×]\s*\d{2,3})?)\s*mm$/i); if (t) tam = t[1].replace(/\s|×/g, m => m === '×' ? 'x' : ''); return !t; });
+    if (!partes.length) continue;
     const m = partes[0].match(/^#?(\d{1,3})[\s.)-]+(.+)$/);  // "7 Grimgor": número y nombre juntos
     if (m) partes.splice(0, 1, m[1], m[2]);
     const num = partes[0].replace(/^#/, '');
     const dorsal = /^\d{1,3}$/.test(num) ? (partes.shift(), num) : '';
     const [nombre = '', ...resto] = partes;
-    if (nombre || dorsal) jugadores.push({ dorsal, nombre: nombre.slice(0, 24), posicion: resto.join(' ').slice(0, 30) });
+    if (nombre || dorsal) jugadores.push({ dorsal, nombre: nombre.slice(0, 24), posicion: resto.join(' ').slice(0, 30), tam });
   }
   return jugadores;
 }
@@ -694,7 +794,10 @@ $('equipo').onclick = async () => {
     for (const [i, j] of jugadores.entries()) {
       aviso.style.display = ''; aviso.innerHTML = '<span></span>';
       aviso.firstChild.textContent = `Jugador ${i + 1} de ${jugadores.length}: ${j.nombre || '#' + j.dorsal}…`;
-      const op = { ...op0, nombre: j.nombre, dorsal: j.dorsal, titulo: j.posicion || op0.titulo,
+      const tam = j.tam && [...$('tamano').options].some(o => o.value === j.tam) ? j.tam : '';
+      const deTam = !tam ? {} : tam.includes('x') ? { ovalo: tam, tamano: Math.round(Math.sqrt(tam.split('x').reduce((a, b) => a * b, 1))) } : { ovalo: '', tamano: Number(tam) };
+      if (j.tam && !tam) avisar(`${j.nombre || '#' + j.dorsal}: no hay peana de ${j.tam} mm; va en la de ${medida(op0)} mm.`);
+      const op = { ...op0, ...deTam, nombre: j.nombre, dorsal: j.dorsal, titulo: j.posicion || op0.titulo,
                    semilla: $('equipoIgual').checked ? op0.semilla : op0.semilla + i };
       const { mesh } = await crearPeana(op);
       let nombre = (j.dorsal ? j.dorsal.padStart(2, '0') + '-' : '') + limpio(j.nombre || 'jugador');

@@ -316,7 +316,7 @@ function pasoPlaca(c) {
     letrasCanto(c, op.dorsal, hayNombre ? (anguloPlaca(op) + 180) % 360 : 270);
   }
   // flor de lis en el canto (imperial.js): a los lados si delante o detrás ya hay nombre o dorsal
-  if (op.simbolo === 'flor' && !op.tapa) {
+  if ((op.simbolo === 'flor' || op.simbolo === 'escudo') && !op.tapa) {
     const ocupado = (op.placa !== 'no' && op.nombre) || op.dorsal;
     for (const ang of ocupado ? [0, 180] : [270]) simboloCanto(c, ang);
   }
