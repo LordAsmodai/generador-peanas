@@ -194,6 +194,12 @@ function pasoLineas(c) {
   let px, py, vertical;
   if (ml) { const st = sitioMarca(c, ml); px = st.x; py = st.y; vertical = ml.tipo === 'lineaV'; }
   else [px, py] = c.enBorde(entre(0, 360), c.Req * entre(0.35, 0.55));
+  // si en la peana cabe una casilla entera, se centra para que se vean sus cuatro cruces formando el cuadrado
+  const cabeCasilla = (cx, cy) => [[-1, -1], [1, -1], [-1, 1], [1, 1]].every(([a, b]) => !c.fueraDe(cx + a * S / 2, cy + b * S / 2, -(brazo + 0.6)));
+  if (!ml && cabeCasilla(0, 0)) {
+    const jx = entre(-3, 3), jy = entre(-3, 3), [cx, cy] = cabeCasilla(jx, jy) ? [jx, jy] : [0, 0];
+    px = cx - S / 2; py = cy - S / 2;
+  }
   const xs = [], ys = [];
   for (let i = -6; i <= 6; i++) {
     if (Math.abs(px + i * S) < c.tx + 3) xs.push(px + i * S);
