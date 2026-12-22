@@ -57,7 +57,9 @@
         <optgroup label="Fantasy football" data-genero="football">
           <option value="estadio">Estadio</option>
           <option value="anotacion">Zona de anotación (poste)</option>
-          <option value="cruce">Casillas marcadas con cruces</option>
+          <option value="cruce">Casillas pintadas</option>
+          <option value="banda">Junto a la banda</option>
+          <option value="centro">Centro del campo</option>
           <option value="barrizal">Campo embarrado</option>
           <option value="helado">Campo helado</option>
         </optgroup>
@@ -101,12 +103,20 @@
         <option value="liso">Lisa (sin decoración)</option>
       </select>
     </label>
-    <label class="fila" data-genero="football" title="Rayas blancas pintadas en el suelo, como en un campo">Líneas del campo
+    <label class="fila" data-genero="football" title="El campo es un tablero de casillas de 34 × 34 mm, rectas respecto a la peana">Casillas del campo
       <select id="lineas">
         <option value="no" selected>No</option>
-        <option value="raya">Una raya</option>
-        <option value="cruz">Dos rayas cruzadas</option>
-        <option value="cruces">Cruces en las esquinas de las casillas</option>
+        <option value="cruces">Cruces en las esquinas</option>
+        <option value="cuadricula">Rayas de las casillas</option>
+      </select>
+    </label>
+    <label class="fila" data-genero="football" title="Una de las líneas grandes del campo, pintada siguiendo el borde de las casillas">Línea del campo
+      <select id="lineaCampo">
+        <option value="no" selected>No</option>
+        <option value="banda">Línea de banda (borde del campo)</option>
+        <option value="centro">Centro del campo</option>
+        <option value="zona">Línea de la zona ancha</option>
+        <option value="anotacion">Zona de anotación (con poste)</option>
       </select>
     </label>
     <label class="fila" data-genero="fantasia scifi" title="Una flor de lis en relieve en cada baldosa hexagonal">Flor de lis en las baldosas <input id="florBaldosas" type="checkbox"></label>

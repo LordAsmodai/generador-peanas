@@ -68,11 +68,13 @@ const AMBIENTES = {
   nave:       { suelo: 'chapas', textura: 'lisa',       e: { cables: 2, municion: 1, casquillos: 1, barriles: 1 } },
   trinchera:  { suelo: 'tierra', textura: 'erosionada', e: { alambre: 1, casquillos: 2, municion: 1, escombros: 1, charco: 1 } },
   colmena:    { suelo: 'ciudad', textura: 'rugosa',     e: { cables: 1, escombros: 2, muro: 1, casquillos: 1, columna: 1 } },
-  estadio:    { suelo: 'cesped', textura: 'rugosa',     e: { pelota: 1, casco: 1, guante: 1, hierba: 1 }, o: { lineas: 'raya' } },
-  anotacion:  { suelo: 'cesped', textura: 'rugosa',     e: { poste: 1, pelota: 1, dientes: 1 }, o: { lineas: 'raya' } },
-  cruce:      { suelo: 'cesped', textura: 'rugosa',     e: { casco: 1, dientes: 1, hierba: 1 }, o: { lineas: 'cruces' } },
-  barrizal:   { suelo: 'tierra', textura: 'erosionada', e: { charco: 2, dientes: 1, casco: 1 }, o: { lineas: 'raya' } },
-  helado:     { suelo: 'nieve',  textura: 'rugosa',     e: { pelota: 1, dientes: 1, rocas: 1 }, o: { lineas: 'cruz' } },
+  estadio:    { suelo: 'cesped', textura: 'rugosa',     e: { pelota: 1, casco: 1, guante: 1, hierba: 1 }, o: { lineas: 'cruces' } },
+  anotacion:  { suelo: 'cesped', textura: 'rugosa',     e: { poste: 1, pelota: 1, dientes: 1 }, o: { lineas: 'cruces', lineaCampo: 'anotacion' } },
+  cruce:      { suelo: 'cesped', textura: 'rugosa',     e: { casco: 1, dientes: 1, hierba: 1 }, o: { lineas: 'cuadricula' } },
+  banda:      { suelo: 'cesped', textura: 'rugosa',     e: { casco: 1, guante: 1, hierba: 1 }, o: { lineas: 'cruces', lineaCampo: 'banda' } },
+  centro:     { suelo: 'cesped', textura: 'rugosa',     e: { pelota: 1, dientes: 1, hierba: 1 }, o: { lineas: 'cruces', lineaCampo: 'centro' } },
+  barrizal:   { suelo: 'tierra', textura: 'erosionada', e: { charco: 2, dientes: 1, casco: 1 }, o: { lineas: 'cruces' } },
+  helado:     { suelo: 'nieve',  textura: 'rugosa',     e: { pelota: 1, dientes: 1, rocas: 1 }, o: { lineas: 'cruces', lineaCampo: 'zona' } },
 };
 const NIVELES = ['no', 'poco', 'medio', 'mucho'];
 
@@ -347,7 +349,7 @@ const GENEROS = {
         'cables', 'casquillos', 'municion', 'alambre', 'cadenas', 'huesos', 'armas'],
   },
   football: {
-    amb: ['estadio', 'anotacion', 'cruce', 'barrizal', 'helado'],
+    amb: ['estadio', 'anotacion', 'cruce', 'banda', 'centro', 'barrizal', 'helado'],
     suelos: ['cesped', 'tierra', 'nieve', 'losas', 'roca', 'liso'],
     e: ['pelota', 'casco', 'guante', 'hombrera', 'poste', 'dientes', 'hierba', 'charco', 'rocas', 'calavera', 'escombros', 'huesos'],
   },
@@ -393,7 +395,7 @@ function leerOpciones() {
            letra: $('letra').value, ladoPlaca: $('ladoPlaca').value, marcas: marcas.map(m => ({ ...m })),
            dorsal: $('dorsal').value.replace(/\D/g, '').slice(0, 3), dorsalSitio: $('dorsalSitio').value, agujero: $('agujero').value, simbolo: $('simbolo').value,
            florBaldosas: $('florBaldosas').checked, zona: $('zona').value, suelo2: $('suelo2').value, franjaTexto: $('franjaTexto').value.trim(),
-           lineas: $('lineas').value, medallon: $('medallon').checked, aro: $('aro').value, aroTexto: $('aroTexto').value.trim(),
+           lineas: $('lineas').value, lineaCampo: $('lineaCampo').value, medallon: $('medallon').checked, aro: $('aro').value, aroTexto: $('aroTexto').value.trim(),
            adorno1: $('adorno1').value, version1: Number($('version1').value) || 0,
            adorno2: $('adorno2').value, version2: Number($('version2').value) || 0,
            semilla: Math.max(1, Number($('semilla').value) || 1), elementos };
@@ -401,7 +403,7 @@ function leerOpciones() {
 const ponerNivel = (id, v) => { $('e_' + id).value = v; $('n_' + id).textContent = NIVELES[v]; };
 function ponerOpciones(o) {
   for (const id of ['tamano', 'escala', 'suelo', 'detalle', 'textura', 'desnivel', 'placa', 'nombre', 'titulo', 'estiloPlaca', 'letra', 'ladoPlaca',
-                    'zona', 'suelo2', 'franjaTexto', 'aro', 'aroTexto', 'lineas'])
+                    'zona', 'suelo2', 'franjaTexto', 'aro', 'aroTexto', 'lineas', 'lineaCampo'])
     if (o[id] !== undefined) $(id).value = o[id];
   $('dorsal').value = o.dorsal || ''; $('dorsalSitio').value = o.dorsalSitio || 'canto'; $('agujero').value = o.agujero || ''; $('simbolo').value = o.simbolo || '';
   if (!LETRAS_PLACA[o.letra]) $('letra').value = 'sans';     // una letra que en esta copia no está
@@ -484,7 +486,7 @@ function aplicarAmbiente(nombre) {
   if (!a) return;
   $('suelo').value = a.suelo; $('textura').value = a.textura;
   // las opciones de templo vuelven a como salen de fábrica, salvo las que pida el ambiente
-  for (const [id, v] of Object.entries({ florBaldosas: false, zona: 'no', medallon: false, aro: 'no', lineas: 'no', ...a.o })) {
+  for (const [id, v] of Object.entries({ florBaldosas: false, zona: 'no', medallon: false, aro: 'no', lineas: 'no', lineaCampo: 'no', ...a.o })) {
     if ($(id).type === 'checkbox') $(id).checked = v; else $(id).value = v;
   }
   for (const [id] of ELEMENTOS) ponerNivel(id, a.e[id] ?? 0);
