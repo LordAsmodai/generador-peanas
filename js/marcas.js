@@ -15,6 +15,8 @@ const MARCABLES = [
   ['escombros', 'Escombros'], ['lapidas', 'Lápida'], ['armas', 'Arma clavada'], ['barriles', 'Barril'],
   ['cajas', 'Caja'], ['cofre', 'Cofre'], ['muro', 'Muro de ladrillo'],
   ['emblema', 'Losa con flor de lis'], ['sello', 'Sello de cera'], ['velas', 'Velas'],
+  ['hoguera', 'Hoguera'], ['cadenas', 'Cadena con grillete'], ['libros', 'Libros'], ['huesos', 'Huesos'],
+  ['casquillos', 'Casquillos'], ['municion', 'Caja de munición'], ['poste', 'Poste de anotación'], ['dientes', 'Dientes'],
   ['pelota', 'Pelota con pinchos'], ['casco', 'Casco'], ['guante', 'Guante'], ['hombrera', 'Hombrera'],
   ['agujero', 'Agujero para el pie'],          // no es un elemento: lo hace montar() (base.js)
 ];
@@ -45,6 +47,8 @@ function pasoMarcas(c) {
     calavera: pasoCalaveras, columna: pasoColumna, escombros: pasoEscombros, lapidas: pasoLapidas,
     armas: pasoArmas, barriles: pasoBarriles, cajas: pasoCajas, cofre: pasoCofres, muro: pasoMuro,
     emblema: pasoEmblema, sello: pasoSellos, velas: pasoVelas,
+    hoguera: pasoHoguera, cadenas: pasoCadenas, libros: pasoLibros, huesos: pasoHuesos, casquillos: pasoCasquillos,
+    municion: pasoMunicion, poste: pasoPoste, dientes: pasoDientes,
     pelota: pasoDeporte, casco: pasoDeporte, guante: pasoDeporte, hombrera: pasoDeporte,
   };
   const { H, ks, mm } = c;

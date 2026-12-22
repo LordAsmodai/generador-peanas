@@ -143,9 +143,18 @@ function ponerJuntoAlBorde(c, piezas, forzar) {
   const b = M.union(piezas.map(([, m]) => m)).boundingBox();
   const radio = Math.hypot(b.max[0] - b.min[0], b.max[1] - b.min[1]) / 2;
   const dist = Math.max(0, Rt - radio - 0.3);
-  const ang = c.tomarHueco(c.gradosDe(radio * 2, dist), 0, 360, forzar);
-  if (ang === null) return false;
-  const [x, y] = c.enBorde(ang, dist), z = c.nivelApoyo;
+  // si hay escalones, se busca un sitio que no quede a caballo entre dos alturas
+  let ang = null, x, y;
+  for (let intento = 0; intento < 12; intento++) {
+    const n0 = c.ocupado.length, nuevo = c.tomarHueco(c.gradosDe(radio * 2, dist), 0, 360, forzar);
+    if (nuevo === null) { if (ang === null) return false; break; }   // no hay más sitios: vale el último
+    ang = nuevo;
+    [x, y] = c.enBorde(ang, dist);
+    if (!c.alt || intento === 11 || c.alturaPareja(x, y, radio)) break;
+    if (c.ocupado.length > n0) c.ocupado.pop();          // ese hueco no vale: se suelta
+  }
+  [x, y] = c.enBorde(ang, dist);
+  const z = c.nivelApoyo;
   const colocadas = piezas.map(([tipo, m]) => [tipo, m.translate([x - (b.min[0] + b.max[0]) / 2, y - (b.min[1] + b.max[1]) / 2, z])]);
   // el pie va debajo de la pieza principal (la primera), no del centro del grupo
   const p = colocadas[0][1].boundingBox(), px = (p.min[0] + p.max[0]) / 2, py = (p.min[1] + p.max[1]) / 2;

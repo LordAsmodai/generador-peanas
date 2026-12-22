@@ -21,26 +21,46 @@
 <body>
 <aside>
   <h1>Generador de peanas</h1>
+  <div id="generos" role="group" aria-label="Qué tipo de peanas ver">
+    <button data-g="todo">Todo</button><button data-g="fantasia">🐉 Fantasía</button><button data-g="scifi">🚀 Sci-fi</button><button data-g="football">🏈 Fantasy football</button>
+  </div>
 
   <div id="opciones">
     <label class="fila">Ambiente (atajo)
       <select id="ambiente">
         <option value="">— elegir —</option>
-        <option value="mazmorra">Mazmorra</option>
-        <option value="cueva">Cueva de cristal</option>
-        <option value="volcan">Volcán</option>
-        <option value="bosque">Bosque</option>
-        <option value="ciudad">Ciudad en ruinas</option>
-        <option value="taberna">Taberna</option>
-        <option value="tundra">Tundra helada</option>
-        <option value="cementerio">Cementerio</option>
-        <option value="mina">Mina</option>
-        <option value="batalla">Campo de batalla</option>
-        <option value="abismo">Abismo (tentáculos)</option>
-        <option value="tesoro">Cámara del tesoro</option>
-        <option value="templo">Templo industrial (gótico)</option>
-        <option value="santuario">Santuario (baldosas con flor de lis)</option>
-        <option value="estadio">Estadio (fútbol de fantasía)</option>
+        <optgroup label="Fantasía" data-genero="fantasia">
+          <option value="mazmorra">Mazmorra</option>
+          <option value="calabozo">Calabozo (cadenas)</option>
+          <option value="cueva">Cueva de cristal</option>
+          <option value="volcan">Volcán</option>
+          <option value="bosque">Bosque</option>
+          <option value="campamento">Campamento (hoguera)</option>
+          <option value="ciudad">Ciudad en ruinas</option>
+          <option value="taberna">Taberna</option>
+          <option value="biblioteca">Biblioteca del mago</option>
+          <option value="tundra">Tundra helada</option>
+          <option value="cementerio">Cementerio</option>
+          <option value="secano">Tierras secas (huesos)</option>
+          <option value="mina">Mina</option>
+          <option value="batalla">Campo de batalla</option>
+          <option value="abismo">Abismo (tentáculos)</option>
+          <option value="tesoro">Cámara del tesoro</option>
+        </optgroup>
+        <optgroup label="Sci-fi" data-genero="scifi">
+          <option value="templo">Templo industrial (gótico)</option>
+          <option value="santuario">Santuario (baldosas con flor de lis)</option>
+          <option value="nave">Cubierta de nave</option>
+          <option value="trinchera">Trinchera (alambre y casquillos)</option>
+          <option value="colmena">Ruinas de ciudad colmena</option>
+        </optgroup>
+        <optgroup label="Fantasy football" data-genero="football">
+          <option value="estadio">Estadio</option>
+          <option value="anotacion">Zona de anotación (poste)</option>
+          <option value="casillas">Casillas del campo</option>
+          <option value="barrizal">Campo embarrado</option>
+          <option value="helado">Campo helado</option>
+        </optgroup>
       </select>
     </label>
 
@@ -74,25 +94,34 @@
         <option value="liso">Lisa (sin decoración)</option>
       </select>
     </label>
-    <label class="fila" title="Una flor de lis en relieve en cada baldosa hexagonal">Flor de lis en las baldosas <input id="florBaldosas" type="checkbox"></label>
-    <label class="fila" title="Otro suelo en un lado de la peana, separado por una franja de piedra">Segunda zona
+    <label class="fila" data-genero="football" title="Rayas blancas pintadas en el suelo, como en un campo">Líneas del campo
+      <select id="lineas">
+        <option value="no" selected>No</option>
+        <option value="raya">Una raya</option>
+        <option value="yardas">Raya de yardas con marcas</option>
+        <option value="anotacion">Raya de la zona de anotación</option>
+        <option value="cuadricula">Cuadrícula de casillas</option>
+      </select>
+    </label>
+    <label class="fila" data-genero="fantasia scifi" title="Una flor de lis en relieve en cada baldosa hexagonal">Flor de lis en las baldosas <input id="florBaldosas" type="checkbox"></label>
+    <label class="fila" data-genero="fantasia scifi" title="Otro suelo en un lado de la peana, separado por una franja de piedra">Segunda zona
       <select id="zona">
         <option value="no" selected>No</option>
         <option value="lado">En un lado</option>
         <option value="mitad">Mitad y mitad</option>
       </select>
     </label>
-    <label class="fila">Suelo de la zona <select id="suelo2"></select></label>
-    <label class="fila" title="Texto en relieve sobre la franja de piedra (opcional)">Texto de la franja <input id="franjaTexto" maxlength="30" placeholder="(sin texto)" autocomplete="off"></label>
-    <label class="fila" title="Un disco con la flor de lis en el centro del suelo">Medallón central <input id="medallon" type="checkbox"></label>
-    <label class="fila" title="Un anillo más alto alrededor del borde, liso o con un texto que da la vuelta">Aro en el borde
+    <label class="fila" data-genero="fantasia scifi">Suelo de la zona <select id="suelo2"></select></label>
+    <label class="fila" data-genero="fantasia scifi" title="Texto en relieve sobre la franja de piedra (opcional)">Texto de la franja <input id="franjaTexto" maxlength="30" placeholder="(sin texto)" autocomplete="off"></label>
+    <label class="fila" data-genero="fantasia scifi" title="Un disco con la flor de lis en el centro del suelo">Medallón central <input id="medallon" type="checkbox"></label>
+    <label class="fila" data-genero="fantasia scifi" title="Un anillo más alto alrededor del borde, liso o con un texto que da la vuelta">Aro en el borde
       <select id="aro">
         <option value="no" selected>No</option>
         <option value="liso">Aro liso</option>
         <option value="texto">Aro con inscripción</option>
       </select>
     </label>
-    <label class="fila">Inscripción <input id="aroTexto" maxlength="60" value="FIDES ET HONOR" autocomplete="off"></label>
+    <label class="fila" data-genero="fantasia scifi">Inscripción <input id="aroTexto" maxlength="60" value="FIDES ET HONOR" autocomplete="off"></label>
     <label class="fila">Textura de la piedra
       <select id="textura">
         <option value="lisa">Lisa</option>
@@ -255,6 +284,8 @@
 <script src="js/deporte.js"></script>
 <script src="js/imperial.js"></script>
 <script src="js/templo.js"></script>
+<script src="js/fantasia.js"></script>
+<script src="js/scifi.js"></script>
 <script src="js/marcas.js"></script>
 <script src="js/placa.js"></script>
 <script src="kit/indice.js"></script>

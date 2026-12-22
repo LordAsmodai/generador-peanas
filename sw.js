@@ -7,7 +7,7 @@
 //  publicar-web.ps1 cambia VERSION en cada subida: así el navegador
 //  nota que hay versión nueva y vuelve a guardarlo todo.
 // =====================================================================
-const VERSION = 'e982f7e30fe7';
+const VERSION = 'ea1a9c4dd0d2';
 const CAJA = 'peanas-' + VERSION;
 const LIBRERIAS = [
   'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js',

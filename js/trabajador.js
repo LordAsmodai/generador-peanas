@@ -5,7 +5,7 @@
 //  devuelve la peana hecha. Carga los mismos archivos del generador.
 // =====================================================================
 self.window = self;              // algunos archivos guardan cosas en "window" (la página); aquí es él mismo
-importScripts('azar.js', 'base.js', 'suelo.js', 'desnivel.js', 'naturaleza.js', 'objetos.js', 'deporte.js', 'imperial.js', 'templo.js', 'marcas.js',
+importScripts('azar.js', 'base.js', 'suelo.js', 'desnivel.js', 'naturaleza.js', 'objetos.js', 'deporte.js', 'imperial.js', 'templo.js', 'fantasia.js', 'scifi.js', 'marcas.js',
   'placa.js', '../kit/indice.js', 'placa-kit.js', 'pasos.js', '../fuentes/droid-sans-bold.js', '../fuentes/droid-serif-bold.js');
 try { importScripts('../fuentes/privadas/indice.js'); } catch {}      // solo existe en las copias privadas
 

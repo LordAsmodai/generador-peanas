@@ -99,8 +99,14 @@ function pasoSuelo(c) {
     else if (c.zonaCS) cs = cs.intersect(c.zonaCS);       // con dos suelos, solo en su lado
     if (conGrietas) for (let i = 0; i < 5 * k; i++)
       cs = cs.subtract(new CS(grieta(c, entre(-Rt, Rt) * 0.7, entre(-Rt, Rt) * 0.7, entre(4, 8) * ks, 0.3)));
+    // con líneas del campo (deporte.js), el suelo se allana junto a la raya para que quede a la vista
+    const bajo = c.distLinea ? c.altoLinea - 0.12 - alto : 0;
     poner(tipo, M.extrude(cs, alto + E).translate([0, 0, H - E]).refineToLength(finoTex).warp(v => {
-      if (v[2] > H) v[2] += relieve(v[0], v[1]);
+      if (v[2] <= H) return;
+      const r = relieve(v[0], v[1]);
+      if (!c.distLinea) { v[2] += r; return; }
+      const t = Math.min(1, Math.max(0, (c.distLinea(v[0], v[1]) - c.anchoLinea / 2) / 1.2));
+      v[2] += Math.min(r, bajo + (r - bajo) * t);
     }));
   }
   // Vetas de la madera: rayas a lo largo de la tabla, algo onduladas
@@ -118,7 +124,7 @@ function pasoSuelo(c) {
     capa(tipoSuelo, 0.35, (x, y) => 0.3 * fbm(x * 0.3, y * 0.3, 0, semR) + 0.05 * fbm(x * 3, y * 3, 2, semR + 4) + 0.2);
     for (let i = 0; i < 24 * k; i++) {
       const [x, y] = c.enBorde(entre(0, 360), Rt * Math.sqrt(entre(0.02, 0.92)));
-      if (c.fueraZona?.(x, y)) continue;
+      if (c.fueraZona?.(x, y) || (c.distLinea && c.distLinea(x, y) < 1.5)) continue;
       poner('hierba', c.mata(entre(0.07, 0.12) * mm).translate([x, y, H]));
     }
     return;

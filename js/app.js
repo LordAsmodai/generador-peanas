@@ -28,10 +28,20 @@ const ELEMENTOS = [
   ['emblema',    'Losa con flor de lis', 0],
   ['sello',      'Sellos de cera',    0],
   ['velas',      'Velas',             0],
+  ['hoguera',    'Hoguera',           0],
+  ['cadenas',    'Cadenas',           0],
+  ['libros',     'Libros',            0],
+  ['huesos',     'Huesos',            0],
+  ['cables',     'Cables',            0],
+  ['casquillos', 'Casquillos',        0],
+  ['municion',   'Caja de munición',  0],
+  ['alambre',    'Alambre de espino', 0],
   ['pelota',     'Pelota con pinchos', 0],
   ['casco',      'Casco',             0],
   ['guante',     'Guante',            0],
   ['hombrera',   'Hombrera',          0],
+  ['poste',      'Poste de anotación', 0],
+  ['dientes',    'Dientes',           0],
 ];
 
 // Atajos: cada ambiente pone suelo, textura y elementos de golpe
@@ -51,7 +61,18 @@ const AMBIENTES = {
   templo:     { suelo: 'chapas', textura: 'rugosa',     e: { velas: 1, sello: 1, emblema: 1, calavera: 1, escombros: 1 } },
   santuario:  { suelo: 'hexagonos', textura: 'lisa',  e: { velas: 1, sello: 1 },
                 o: { florBaldosas: true, zona: 'lado', suelo2: 'ladrillos', franjaTexto: 'PAX', aro: 'no', medallon: false } },
-  estadio:    { suelo: 'cesped', textura: 'rugosa',     e: { pelota: 1, casco: 1, guante: 1, hierba: 1 } },
+  calabozo:   { suelo: 'losas',  textura: 'picada',     e: { cadenas: 2, calavera: 2, huesos: 1, escombros: 1, charco: 1 } },
+  campamento: { suelo: 'tierra', textura: 'rugosa',     e: { hoguera: 1, rocas: 1, hierba: 1, barriles: 1 } },
+  biblioteca: { suelo: 'madera', textura: 'lisa',       e: { libros: 2, velas: 1, sello: 1 } },
+  secano:     { suelo: 'tierra', textura: 'erosionada', e: { huesos: 2, calavera: 1, rocas: 1 } },
+  nave:       { suelo: 'chapas', textura: 'lisa',       e: { cables: 2, municion: 1, casquillos: 1, barriles: 1 } },
+  trinchera:  { suelo: 'tierra', textura: 'erosionada', e: { alambre: 1, casquillos: 2, municion: 1, escombros: 1, charco: 1 } },
+  colmena:    { suelo: 'ciudad', textura: 'rugosa',     e: { cables: 1, escombros: 2, muro: 1, casquillos: 1, columna: 1 } },
+  estadio:    { suelo: 'cesped', textura: 'rugosa',     e: { pelota: 1, casco: 1, guante: 1, hierba: 1 }, o: { lineas: 'yardas' } },
+  anotacion:  { suelo: 'cesped', textura: 'rugosa',     e: { poste: 1, pelota: 1, dientes: 1 }, o: { lineas: 'anotacion' } },
+  casillas:   { suelo: 'cesped', textura: 'rugosa',     e: { casco: 1, dientes: 1, hierba: 1 }, o: { lineas: 'cuadricula' } },
+  barrizal:   { suelo: 'tierra', textura: 'erosionada', e: { charco: 2, dientes: 1, casco: 1 }, o: { lineas: 'yardas' } },
+  helado:     { suelo: 'nieve',  textura: 'rugosa',     e: { pelota: 1, dientes: 1, rocas: 1 }, o: { lineas: 'cuadricula' } },
 };
 const NIVELES = ['no', 'poco', 'medio', 'mucho'];
 
@@ -59,6 +80,7 @@ const cont = $('elementos');
 for (const [id, nombre, ini] of ELEMENTOS) {
   const fila = document.createElement('div');
   fila.className = 'elem';
+  fila.id = 'fila_' + id;
   fila.innerHTML = `<label for="e_${id}">${nombre}</label><input type="range" min="0" max="3" step="1" value="${ini}" id="e_${id}"><span class="nivel" id="n_${id}">${NIVELES[ini]}</span>`;
   cont.appendChild(fila);
 }
@@ -97,9 +119,10 @@ const COLORES = {
   metal: 0x3c3f44, ladrillo: 0x9a5a45, madera: 0x8a5f37, lapida: 0x8b8695, placa: 0x4a4458, letras: 0xd9b45a, adorno: 0xb98a52,
   cuero: 0x7a4a2b, casco: 0x9c2f2a, suelo_chapas: 0x5d6068, suelo_rejilla: 0x5d6068,
   suelo_hexagonos: 0xcfc3a4, suelo_ladrillos: 0x9a4f3c, flor_suelo: 0xc9a43a, marco: 0x6e7078,
+  brasas: 0x7a2e12, cable: 0x2a2b30, laton: 0xc9a043, municion: 0x56613f, poste: 0xff7a1a, sangre: 0x7d1414, linea: 0xf0f0ea,
   cera: 0xe2d8bd, llama: 0xffb040, sello: 0x9a1f22, pergamino: 0xd8c49a,
 };
-const BRILLAN = new Set(['lava', 'agua', 'suelo_nieve', 'letras', 'placa', 'llama']);   // estos no se oscurecen con el "lavado"
+const BRILLAN = new Set(['lava', 'agua', 'suelo_nieve', 'letras', 'placa', 'llama', 'linea']);   // estos no se oscurecen con el "lavado"
 const GRIS_RESINA = 0x8c849a;
 
 function ajustar() {
@@ -303,6 +326,53 @@ function actualizarAdornos() {
 }
 actualizarAdornos();
 
+// =====================================================================
+//  Géneros: Fantasía, Sci-fi y Fantasy football. Solo cambian lo que se
+//  ve en el panel (ambientes, suelos, elementos y opciones); lo que ya
+//  está elegido se sigue viendo aunque sea de otro género.
+// =====================================================================
+const GENEROS = {
+  fantasia: {
+    amb: ['mazmorra', 'calabozo', 'cueva', 'volcan', 'bosque', 'campamento', 'ciudad', 'taberna', 'biblioteca', 'tundra', 'cementerio', 'secano', 'mina', 'batalla', 'abismo', 'tesoro'],
+    suelos: ['losas', 'adoquines', 'tierra', 'roca', 'lava', 'cesped', 'ciudad', 'madera', 'nieve', 'hexagonos', 'ladrillos', 'liso'],
+    e: ['rocas', 'cristales', 'setas', 'raices', 'tentaculos', 'calavera', 'columna', 'charco', 'pared', 'hierba', 'muro', 'escombros', 'lapidas',
+        'armas', 'railes', 'barriles', 'cajas', 'cofre', 'velas', 'sello', 'emblema', 'hoguera', 'cadenas', 'libros', 'huesos'],
+  },
+  scifi: {
+    amb: ['templo', 'santuario', 'nave', 'trinchera', 'colmena'],
+    suelos: ['chapas', 'rejilla', 'hexagonos', 'ladrillos', 'losas', 'ciudad', 'tierra', 'roca', 'lava', 'nieve', 'liso'],
+    e: ['rocas', 'cristales', 'calavera', 'columna', 'charco', 'muro', 'escombros', 'barriles', 'cajas', 'emblema', 'sello', 'velas',
+        'cables', 'casquillos', 'municion', 'alambre', 'cadenas', 'huesos', 'armas'],
+  },
+  football: {
+    amb: ['estadio', 'anotacion', 'casillas', 'barrizal', 'helado'],
+    suelos: ['cesped', 'tierra', 'nieve', 'losas', 'roca', 'liso'],
+    e: ['pelota', 'casco', 'guante', 'hombrera', 'poste', 'dientes', 'hierba', 'charco', 'rocas', 'calavera', 'escombros', 'huesos'],
+  },
+};
+let genero = 'todo';
+try { genero = localStorage.getItem('peanas-genero') || 'todo'; } catch {}
+if (genero !== 'todo' && !GENEROS[genero]) genero = 'todo';
+function aplicarGenero() {
+  const g = GENEROS[genero];
+  for (const b of document.querySelectorAll('#generos button')) b.classList.toggle('activo', b.dataset.g === genero);
+  for (const grupo of $('ambiente').querySelectorAll('optgroup')) grupo.hidden = !!g && grupo.dataset.genero !== genero;
+  for (const id of ['suelo', 'suelo2'])
+    for (const o of $(id).options) o.hidden = !!g && !g.suelos.includes(o.value) && o.value !== $(id).value;
+  for (const [id] of ELEMENTOS) $('fila_' + id).hidden = !!g && !g.e.includes(id) && $('e_' + id).value === '0';
+  // opciones solo de algunos géneros: se esconden si no se están usando
+  for (const fila of document.querySelectorAll('#opciones label[data-genero]')) {
+    const el = fila.querySelector('input, select');
+    const enUso = !el.disabled && (el.type === 'checkbox' ? el.checked : el.value !== 'no');
+    fila.hidden = !!g && !fila.dataset.genero.split(' ').includes(genero) && !enUso;
+  }
+}
+for (const b of document.querySelectorAll('#generos button')) b.onclick = () => {
+  genero = b.dataset.g;
+  try { localStorage.setItem('peanas-genero', genero); } catch {}
+  aplicarGenero();
+};
+
 // el suelo de la segunda zona: los mismos que el principal
 for (const o of $('suelo').options) $('suelo2').add(new Option(o.text, o.value));
 $('suelo2').value = 'ladrillos';
@@ -317,7 +387,7 @@ function leerOpciones() {
            letra: $('letra').value, ladoPlaca: $('ladoPlaca').value, marcas: marcas.map(m => ({ ...m })),
            dorsal: $('dorsal').value.replace(/\D/g, '').slice(0, 3), dorsalSitio: $('dorsalSitio').value, agujero: $('agujero').value, simbolo: $('simbolo').value,
            florBaldosas: $('florBaldosas').checked, zona: $('zona').value, suelo2: $('suelo2').value, franjaTexto: $('franjaTexto').value.trim(),
-           medallon: $('medallon').checked, aro: $('aro').value, aroTexto: $('aroTexto').value.trim(),
+           lineas: $('lineas').value, medallon: $('medallon').checked, aro: $('aro').value, aroTexto: $('aroTexto').value.trim(),
            adorno1: $('adorno1').value, version1: Number($('version1').value) || 0,
            adorno2: $('adorno2').value, version2: Number($('version2').value) || 0,
            semilla: Math.max(1, Number($('semilla').value) || 1), elementos };
@@ -325,7 +395,7 @@ function leerOpciones() {
 const ponerNivel = (id, v) => { $('e_' + id).value = v; $('n_' + id).textContent = NIVELES[v]; };
 function ponerOpciones(o) {
   for (const id of ['tamano', 'escala', 'suelo', 'detalle', 'textura', 'desnivel', 'placa', 'nombre', 'titulo', 'estiloPlaca', 'letra', 'ladoPlaca',
-                    'zona', 'suelo2', 'franjaTexto', 'aro', 'aroTexto'])
+                    'zona', 'suelo2', 'franjaTexto', 'aro', 'aroTexto', 'lineas'])
     if (o[id] !== undefined) $(id).value = o[id];
   $('dorsal').value = o.dorsal || ''; $('dorsalSitio').value = o.dorsalSitio || 'canto'; $('agujero').value = o.agujero || ''; $('simbolo').value = o.simbolo || '';
   if (!LETRAS_PLACA[o.letra]) $('letra').value = 'sans';     // una letra que en esta copia no está
@@ -339,6 +409,7 @@ function ponerOpciones(o) {
   pintarMarcas();
   $('ambiente').value = '';
   actualizarBloqueos();
+  aplicarGenero();
 }
 // Con "solo tapa" no hay imán ni hueco debajo
 function actualizarBloqueos() {
@@ -406,7 +477,7 @@ function aplicarAmbiente(nombre) {
   if (!a) return;
   $('suelo').value = a.suelo; $('textura').value = a.textura;
   // las opciones de templo vuelven a como salen de fábrica, salvo las que pida el ambiente
-  for (const [id, v] of Object.entries({ florBaldosas: false, zona: 'no', medallon: false, aro: 'no', ...a.o })) {
+  for (const [id, v] of Object.entries({ florBaldosas: false, zona: 'no', medallon: false, aro: 'no', lineas: 'no', ...a.o })) {
     if ($(id).type === 'checkbox') $(id).checked = v; else $(id).value = v;
   }
   for (const [id] of ELEMENTOS) ponerNivel(id, a.e[id] ?? 0);
@@ -423,13 +494,14 @@ document.querySelectorAll('#opciones select, #opciones input').forEach(el => el.
   } else if (el.id !== 'semilla') $('ambiente').value = '';     // si tocas algo a mano, ya es "a tu gusto"
   for (const [id] of ELEMENTOS) $('n_' + id).textContent = NIVELES[$('e_' + id).value];
   actualizarBloqueos();
+  aplicarGenero();
   pedirPeana();
 }));
 $('otra').onclick = () => { $('semilla').value = Math.floor(Math.random() * 99999) + 1; pedirPeana(); };
 $('sorpresa').onclick = () => {
   const r = Math.random;
   // parte de un ambiente al azar y lo varía un poco, para que quede con sentido
-  const nombres = Object.keys(AMBIENTES), nombre = nombres[Math.floor(r() * nombres.length)];
+  const nombres = Object.keys(AMBIENTES).filter(n => !GENEROS[genero] || GENEROS[genero].amb.includes(n)), nombre = nombres[Math.floor(r() * nombres.length)];
   aplicarAmbiente(nombre);
   for (const [id] of ELEMENTOS) {
     const v = Number($('e_' + id).value);
@@ -672,4 +744,5 @@ $('enlace').addEventListener('focus', () => $('enlace').select());
 abrirEnlace();
 ajustar();
 actualizarBloqueos();
+aplicarGenero();
 pedirPeana();

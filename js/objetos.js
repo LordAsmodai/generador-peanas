@@ -58,12 +58,16 @@ function pasoMuro(c) {
   const cols = Math.ceil(largo / L);
   const caida = entre(0.3, 0.8), lado = azar() < 0.5 ? 1 : -1;      // por qué lado está más derruido
   const ls = [];
+  // alto de cada columna (una vez, para que ningún ladrillo quede sin otro debajo)
+  const altoCol = [];
+  for (let col = 0; col < cols; col++) {
+    const u = col / Math.max(1, cols - 1), u2 = lado > 0 ? u : 1 - u;
+    altoCol.push(filas * (1 - caida * u2) * entre(0.75, 1.1));         // la parte alta va bajando, irregular
+  }
   for (let f = 0; f < filas; f++) {
     const off = (f % 2) * L / 2;
     for (let col = 0; col < cols; col++) {
-      const u = col / Math.max(1, cols - 1), u2 = lado > 0 ? u : 1 - u;
-      const altoCol = filas * (1 - caida * u2) * entre(0.75, 1.1);   // la parte alta va bajando, irregular
-      if (f < Math.max(1, altoCol)) ls.push(c.ladrillo(L, W, A).translate([-largo / 2 + col * L + off + L / 2, 0, A / 2 + f * A]));
+      if (f < Math.max(1, altoCol[col])) ls.push(c.ladrillo(L, W, A).translate([-largo / 2 + col * L + off + L / 2, 0, A / 2 + f * A]));
     }
   }
   const muro = M.union(ls).translate([0, 0, H - E]);

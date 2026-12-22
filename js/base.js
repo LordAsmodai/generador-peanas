@@ -72,6 +72,16 @@ function crearContexto(op, wasm) {
   // a qué altura se apoyan los objetos sueltos: en los suelos planos de metal, encima; en los
   // demás, un poco hundidos en el suelo (que sube y baja)
   c.nivelApoyo = c.H + (op.suelo === 'chapas' || op.suelo === 'rejilla' ? c.altoSuelo - 0.12 : c.altoSuelo * 0.4 - 0.2);
+  // ¿el terreno está a la misma altura en todo un círculo? (para no dejar un objeto medio en el aire)
+  c.alturaPareja = (x, y, r) => {
+    if (!c.alt) return true;
+    const h = c.alt(x, y);
+    for (let i = 0; i < 8; i++) {
+      const t = i / 8 * Math.PI * 2;
+      if ((c.alt(x + Math.cos(t) * r, y + Math.sin(t) * r) || 0) !== (h || 0)) return false;
+    }
+    return true;
+  };
   c.anadirHueco =(cs) => { c.hueco = c.hueco ? c.hueco.add(cs) : cs; };
 
   // ------------------------------------------------------------------
