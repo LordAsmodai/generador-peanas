@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generador de peanas</title>
+<meta name="claude:search" content="Generador de peanas para miniaturas de rol y wargames, listo para imprimir en 3D con resina. Eliges ambiente, tamaño, suelo, textura, desnivel y elementos como rocas, cristales, barriles, lápidas o cofres, y ves la peana en 3D. Panel de opciones oscuro a la izquierda y visor 3D giratorio a la derecha.">
+<link rel="stylesheet" href="estilos.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="iconos/favicon.png">
+<link rel="apple-touch-icon" href="iconos/icono-192.png">
+<meta name="theme-color" content="#23222b">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+  "manifold": "https://cdn.jsdelivr.net/npm/manifold-3d@4.0.0/manifold.js"
+} }
+</script>
+</head>
+<body>
+<aside>
+  <h1>Generador de peanas</h1>
+  <div id="generos" role="group" aria-label="Qué tipo de peanas ver">
+    <button data-g="todo">Todo</button><button data-g="fantasia">🐉 Fantasía</button><button data-g="scifi">🚀 Sci-fi</button><button data-g="football">🏈 Fantasy football</button>
+  </div>
+
+  <div id="opciones">
+    <label class="fila">Ambiente (atajo)
+      <select id="ambiente">
+        <option value="">— elegir —</option>
+        <optgroup label="Fantasía" data-genero="fantasia">
+          <option value="mazmorra">Mazmorra</option>
+          <option value="calabozo">Calabozo (cadenas)</option>
+          <option value="cueva">Cueva de cristal</option>
+          <option value="volcan">Volcán</option>
+          <option value="bosque">Bosque</option>
+          <option value="campamento">Campamento (hoguera)</option>
+          <option value="ciudad">Ciudad en ruinas</option>
+          <option value="taberna">Taberna</option>
+          <option value="biblioteca">Biblioteca del mago</option>
+          <option value="tundra">Tundra helada</option>
+          <option value="cementerio">Cementerio</option>
+          <option value="secano">Tierras secas (huesos)</option>
+          <option value="mina">Mina</option>
+          <option value="batalla">Campo de batalla</option>
+          <option value="abismo">Abismo (tentáculos)</option>
+          <option value="tesoro">Cámara del tesoro</option>
+        </optgroup>
+        <optgroup label="Sci-fi" data-genero="scifi">
+          <option value="templo">Templo industrial (gótico)</option>
+          <option value="santuario">Santuario (baldosas con flor de lis)</option>
+          <option value="nave">Cubierta de nave</option>
+          <option value="trinchera">Trinchera (alambre y casquillos)</option>
+          <option value="colmena">Ruinas de ciudad colmena</option>
+        </optgroup>
+        <optgroup label="Fantasy football" data-genero="football">
+          <option value="estadio">Estadio</option>
+          <option value="anotacion">Zona de anotación (poste)</option>
+          <option value="cruce">Casillas pintadas</option>
+          <option value="banda">Junto a la banda</option>
+          <option value="centro">Centro del campo</option>
+          <option value="barrizal">Campo embarrado</option>
+          <option value="helado">Campo helado</option>
+          <option value="sucio">Juego sucio (trampas)</option>
+          <option value="destrozado">Campo destrozado (cráter y huellas)</option>
+          <option value="campeones">Campeones (trofeo y cerveza)</option>
+        </optgroup>
+      </select>
+    </label>
+
+    <h2>Peana</h2>
+    <label class="fila">Tamaño
+      <select id="tamano">
+        <optgroup label="Redondas">
+          <option value="25">25 mm</option><option value="32" selected>32 mm</option>
+          <option value="40">40 mm</option><option value="50">50 mm</option><option value="60">60 mm</option>
+        </optgroup>
+        <optgroup label="Ovaladas (largo × ancho)">
+          <option value="60x35">60 × 35 mm</option><option value="75x42">75 × 42 mm</option>
+          <option value="90x52">90 × 52 mm</option><option value="105x70">105 × 70 mm</option>
+          <option value="120x92">120 × 92 mm</option>
+        </optgroup>
+      </select>
+    </label>
+    <label class="fila">Escala de tus figuras
+      <select id="escala" title="Tamaño de una persona en tus miniaturas: con esto se calculan barriles, cajas, ladrillos...">
+        <option value="28">28 mm</option><option value="32" selected>32 mm</option><option value="54">54 mm</option>
+      </select>
+    </label>
+    <label class="fila">Suelo
+      <select id="suelo">
+        <option value="losas" selected>Losas agrietadas</option>
+        <option value="adoquines">Adoquines</option>
+        <option value="tierra">Tierra cuarteada</option>
+        <option value="roca">Roca natural</option>
+        <option value="lava">Lava (costra y ríos)</option>
+        <option value="cesped">Césped</option>
+        <option value="ciudad">Calle empedrada</option>
+        <option value="madera">Tablones de madera</option>
+        <option value="hexagonos">Baldosas hexagonales</option>
+        <option value="ladrillos">Ladrillos</option>
+        <option value="nieve">Nieve</option>
+        <option value="chapas">Chapas industriales</option>
+        <option value="rejilla">Rejilla metálica</option>
+        <option value="liso">Lisa (sin decoración)</option>
+      </select>
+    </label>
+    <label class="fila" data-genero="football" title="El campo es un tablero de casillas de 34 × 34 mm, rectas respecto a la peana">Casillas del campo
+      <select id="lineas">
+        <option value="no" selected>No</option>
+        <option value="cruces">Cruces en las esquinas</option>
+        <option value="cuadricula">Rayas de las casillas</option>
+      </select>
+    </label>
+    <label class="fila" data-genero="football" title="Qué casco y qué hombreras salen: cada tipo de equipo tiene los suyos (hay que tener «Casco» u «Hombreras» en los elementos o ponerlos con «Marcar sitio»)">Equipo (casco, hombreras, banderín)
+      <select id="cascoModelo">
+        <option value="humanos" selected>Humanos (clásico)</option>
+        <option value="orcos">Orcos</option>
+        <option value="goblins">Goblins</option>
+        <option value="elfos">Elfos</option>
+        <option value="enanos">Enanos</option>
+        <option value="nomuertos">No muertos</option>
+        <option value="ratas">Hombres rata</option>
+        <option value="caos">Guerreros del caos</option>
+        <option value="lagartos">Hombres lagarto</option>
+        <option value="azar">Uno al azar</option>
+      </select>
+    </label>
+    <label class="fila" data-genero="football" title="Lo que llevan encima los cascos (hay que tener «Casco» en los elementos o ponerlo con «Marcar sitio»)">Adorno del casco
+      <select id="cascoAdorno">
+        <option value="" selected>El propio del equipo</option>
+        <option value="cresta">Cresta</option>
+        <option value="cuernos">Cuernos</option>
+        <option value="pinchos">Pinchos</option>
+        <option value="liso">Sin adorno</option>
+      </select>
+    </label>
+    <label class="fila" data-genero="football" title="Las casillas alternas con la hierba segada un poco más alta, como un campo de verdad (solo con suelo de césped)">Césped a cuadros
+      <input id="cuadros" type="checkbox">
+    </label>
+    <label class="fila" data-genero="football" title="Una de las líneas grandes del campo, pintada siguiendo el borde de las casillas">Línea del campo
+      <select id="lineaCampo">
+        <option value="no" selected>No</option>
+        <option value="banda">Línea de banda (borde del campo)</option>
+        <option value="centro">Centro del campo</option>
+        <option value="zona">Línea de la zona ancha</option>
+        <option value="anotacion">Zona de anotación (con poste)</option>
+      </select>
+    </label>
+    <label class="fila" data-genero="fantasia scifi" title="Una flor de lis en relieve en cada baldosa hexagonal">Flor de lis en las baldosas <input id="florBaldosas" type="checkbox"></label>
+    <label class="fila" data-genero="fantasia scifi" title="Otro suelo en un lado de la peana, separado por una franja de piedra">Segunda zona
+      <select id="zona">
+        <option value="no" selected>No</option>
+        <option value="lado">En un lado</option>
+        <option value="mitad">Mitad y mitad</option>
+        <option value="curva">Mitad con borde ondulado</option>
+        <option value="camino">Un camino que cruza</option>
+        <option value="circulo">Un círculo en el centro</option>
+        <option value="anillo">Todo el borde (anillo)</option>
+        <option value="manchas">Manchas sueltas</option>
+      </select>
+    </label>
+    <label class="fila" data-genero="fantasia scifi" title="Una franja de piedra que separa los dos suelos (en «Manchas sueltas» no hay)">Franja entre los dos <input id="zonaFranja" type="checkbox" checked></label>
+    <label class="fila" data-genero="fantasia scifi">Suelo de la zona <select id="suelo2"></select></label>
+    <label class="fila" data-genero="fantasia scifi" title="Texto en relieve sobre la franja de piedra (opcional; solo si la franja es recta: en un lado o mitad y mitad)">Texto de la franja <input id="franjaTexto" maxlength="30" placeholder="(sin texto)" autocomplete="off"></label>
+    <label class="fila" data-genero="fantasia scifi" title="Un disco con la flor de lis en el centro del suelo">Medallón central <input id="medallon" type="checkbox"></label>
+    <label class="fila" data-genero="fantasia scifi" title="Un anillo más alto alrededor del borde, liso o con un texto que da la vuelta">Aro en el borde
+      <select id="aro">
+        <option value="no" selected>No</option>
+        <option value="liso">Aro liso</option>
+        <option value="texto">Aro con inscripción</option>
+      </select>
+    </label>
+    <label class="fila" data-genero="fantasia scifi">Inscripción <input id="aroTexto" maxlength="60" value="FIDES ET HONOR" autocomplete="off"></label>
+    <label class="fila">Textura de la piedra
+      <select id="textura">
+        <option value="lisa">Lisa</option>
+        <option value="rugosa" selected>Rugosa</option>
+        <option value="picada">Picada (agujeritos)</option>
+        <option value="estratos">Estratos (vetas)</option>
+        <option value="erosionada">Erosionada</option>
+      </select>
+    </label>
+    <label class="fila">Desnivel
+      <select id="desnivel" title="Para poner la figura en alto">
+        <option value="no" selected>Sin desnivel</option>
+        <option value="roca">Roca elevada</option>
+        <option value="escalon">Un escalón</option>
+        <option value="escalones">Dos escalones</option>
+        <option value="arco">Escalones en arco</option>
+      </select>
+    </label>
+    <label class="fila">Bordes desgastados <input id="desgaste" type="checkbox" checked></label>
+
+    <h2>Impresión</h2>
+    <label class="fila">Imán (debajo)
+      <select id="iman">
+        <option value="0">Sin imán</option><option value="5x2" selected>5 × 2 mm</option>
+        <option value="6x2">6 × 2 mm</option><option value="8x3">8 × 3 mm</option>
+      </select>
+    </label>
+    <label class="fila" title="Vacía por dentro y abierta por debajo. Imprímela inclinada o con soportes">Hueca por debajo (ahorra resina) <input id="hueca" type="checkbox"></label>
+    <label class="fila" title="Solo la capa decorada, de 1,2 mm, para pegarla encima de una peana que ya tengas">Solo tapa (para pegar en tu peana) <input id="tapa" type="checkbox"></label>
+    <label class="fila" title="Un taladro donde va el pie, para meter un alambre y que la figura no se despegue. Va en el centro o donde lo marques con «Marcar sitio» → «Agujero para el pie»">Agujero para fijar la figura
+      <select id="agujero">
+        <option value="" selected>Sin agujero</option>
+        <option value="1">Alambre de 1 mm</option><option value="1.5">Alambre de 1,5 mm</option><option value="2">Alambre de 2 mm</option>
+      </select>
+    </label>
+    <label class="fila">Detalle
+      <select id="detalle">
+        <option value="normal" selected>Normal (rápido)</option><option value="alto">Alto (más lento)</option>
+      </select>
+    </label>
+
+    <h2>Nombre y dorsal</h2>
+    <label class="fila">Placa
+      <select id="placa">
+        <option value="no" selected>Sin nombre</option>
+        <option value="canto">Letras en el canto</option>
+        <option value="pegada">Placa pegada (una pieza)</option>
+        <option value="suelta">Solo la placa (aparte)</option>
+      </select>
+    </label>
+    <label class="fila">Nombre <input id="nombre" maxlength="24" value="Grimgor" autocomplete="off"></label>
+    <label class="fila">Título <input id="titulo" maxlength="30" placeholder="(opcional)" autocomplete="off"></label>
+    <label class="fila" title="Número del jugador">Dorsal <input id="dorsal" inputmode="numeric" maxlength="3" placeholder="(sin número)" autocomplete="off"></label>
+    <label class="fila">Dorsal en
+      <select id="dorsalSitio">
+        <option value="canto" selected>El canto (enfrente del nombre)</option>
+        <option value="placa">Delante del nombre</option>
+      </select>
+    </label>
+    <label class="fila" title="En relieve en el lateral de la peana">Símbolo en el canto
+      <select id="simbolo"><option value="" selected>Ninguno</option><option value="flor">Flor de lis</option><option value="escudo">Mi escudo</option></select>
+    </label>
+    <div class="escudo" title="Sube una imagen (PNG o JPG): se separa en sus colores y cada color sale a la altura que elijas. Se queda solo en este navegador">
+      <canvas id="escudoVista" width="64" height="64"></canvas>
+      <div class="escudoMandos">
+        <div class="linea">
+          <select id="escudoLista" aria-label="Mis escudos guardados"></select>
+          <button id="escudoBorrar" type="button" title="Quitar este escudo de la lista">Borrar</button>
+        </div>
+        <button id="escudoElegir" type="button">Subir imagen de escudo…</button>
+        <input id="escudoArchivo" type="file" accept="image/*" hidden>
+      </div>
+    </div>
+    <div id="escudoColores" title="La altura de cada color: Nada es el fondo"></div>
+    <div class="linea">
+      <label class="mini" title="El escudo en relieve en el suelo, delante (o donde lo marques con «Marcar sitio»)"><input id="escudoSuelo" type="checkbox"> Mi escudo también en el suelo</label>
+    </div>
+    <label class="fila">Estilo
+      <select id="estiloPlaca">
+        <optgroup label="Sencillas (cualquier tamaño)">
+          <option value="marco">Con marco</option>
+          <option value="remaches">Con remaches</option>
+          <option value="estandarte">Estandarte</option>
+        </optgroup>
+        <optgroup label="Del kit de Blood Bowl" id="formasKit"></optgroup>
+      </select>
+    </label>
+    <label class="fila">Adorno <select id="adorno1"><option value="">Ninguno</option></select></label>
+    <label class="fila">Versión <select id="version1"></select></label>
+    <label class="fila">Otro adorno <select id="adorno2"><option value="">Ninguno</option></select></label>
+    <label class="fila">Versión <select id="version2"></select></label>
+    <label class="fila">Letra
+      <select id="letra"></select>
+    </label>
+    <label class="fila">Lado
+      <select id="ladoPlaca">
+        <option value="delante" selected>Delante</option>
+        <option value="detras">Detrás</option>
+      </select>
+    </label>
+
+    <h2>Elementos <small>(0 = no lleva)</small></h2>
+    <div id="elementos"></div>
+
+    <h2>Variación</h2>
+    <label class="fila">Semilla <input id="semilla" type="number" value="1" min="1"></label>
+  </div>
+
+  <div class="botones">
+    <button id="otra" title="Misma receta, distinto reparto">🎲 Otra al azar</button>
+    <button id="sorpresa" title="Elige también suelo y elementos">✨ Sorpréndeme</button>
+    <button id="enviar" class="principal" hidden title="Copia un enlace con tu diseño para mandarlo por WhatsApp o correo">📨 Enviar mi diseño</button>
+  </div>
+  <div class="info" id="info"></div>
+
+
+  <h2>Mis recetas <small>(se guardan en este navegador)</small></h2>
+  <div class="linea">
+    <input id="recetaNombre" placeholder="Nombre de la receta" maxlength="60">
+    <button id="recetaGuardar">Guardar</button>
+  </div>
+  <div class="linea">
+    <select id="recetaLista" aria-label="Recetas guardadas"></select>
+    <button id="recetaCargar">Cargar</button>
+    <button id="recetaBorrar">Borrar</button>
+  </div>
+
+  <h2>Compartir este diseño</h2>
+  <div class="linea">
+    <button id="compartir" title="Un enlace a la web pública con todas tus opciones: quien lo abra verá esta misma peana">🔗 Copiar enlace</button>
+    <input id="enlace" readonly aria-label="Enlace al diseño" placeholder="(pulsa el botón)">
+  </div>
+</aside>
+<main>
+  <canvas id="lienzo"></canvas>
+  <div class="ayuda">Arrastra para girar · rueda para acercar</div>
+  <label class="vista"><input id="pintada" type="checkbox" checked> Vista pintada <small>(solo en pantalla; se imprime de un color)</small></label>
+  <div class="marcar">
+    <div class="linea">
+      <button id="marcar" title="Pulsa y luego pincha en la peana donde quieras el elemento">📍 Marcar sitio</button>
+      <select id="marcaTipo" aria-label="Qué poner en la marca"></select>
+    </div>
+    <div class="linea" id="marcaBotones">
+      <button id="marcaDeshacer" title="Quitar la última marca">↶ Quitar la última</button>
+      <button id="marcaBorrar">Quitar todas</button>
+    </div>
+    <div class="marcaInfo" id="marcaInfo"></div>
+  </div>
+  <div class="aviso" id="aviso"><span>Cargando…</span></div>
+</main>
+
+<!-- El generador está repartido en varios archivos (cada uno con su parte) -->
+<script src="js/azar.js"></script>
+<script src="js/base.js"></script>
+<script src="js/suelo.js"></script>
+<script src="js/desnivel.js"></script>
+<script src="js/naturaleza.js"></script>
+<script src="js/objetos.js"></script>
+<script src="js/trampas.js"></script>
+<script src="js/cascos.js"></script>
+<script src="js/hombreras.js"></script>
+<script src="js/partido.js"></script>
+<script src="js/destrozos.js"></script>
+<script src="js/deporte.js"></script>
+<script src="js/imperial.js"></script>
+<script src="js/templo.js"></script>
+<script src="js/fantasia.js"></script>
+<script src="js/scifi.js"></script>
+<script src="js/marcas.js"></script>
+<script src="js/escudo.js"></script>
+<script src="js/placa.js"></script>
+<script src="kit/indice.js"></script>
+<script src="js/placa-kit.js"></script>
+<script src="js/pasos.js"></script>
+<script src="fuentes/droid-sans-bold.js"></script>
+<script src="fuentes/droid-serif-bold.js"></script>
+<script src="fuentes/privadas/indice.js" onerror="this.remove()"></script>
+<script type="module">
+// Las librerías de internet se cargan aquí y se dejan a mano para app.js
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import Module from 'manifold';
+window.THREE = THREE; window.OrbitControls = OrbitControls; window.ModuloManifold = Module;
+const s = document.createElement('script');
+s.src = 'js/app.js';
+if (window.TALLER) s.onload = () => { const t = document.createElement('script'); t.src = window.TALLER; document.body.appendChild(t); };
+document.body.appendChild(s);
+</script>
+<script>
+// En la web pública: se puede instalar como app y usar sin internet (ver sw.js)
+if ('serviceWorker' in navigator && location.hostname.endsWith('github.io'))
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+Gutcruncher y Gutcruncher Italic
+Copyright (c) 2011-2014 Neale Davidson (Pixel Sagas, https://www.pixelsagas.com)
+
+Según la página de licencia de Pixel Sagas (https://www.pixelsagas.com/?page_id=8484),
+sus fuentes se distribuyen con la SIL Open Font License, Version 1.1 (OFL):
+https://openfontlicense.org/open-font-license-official-text/
+
+La OFL permite usar, modificar y redistribuir la fuente, también en proyectos comerciales,
+siempre que no se venda la fuente por sí sola y se incluya esta licencia.
+
+Aquí la fuente se ha convertido al formato de letras de three.js (los dibujos de las letras
+no se han cambiado) para escribir nombres en las placas del generador de peanas.
