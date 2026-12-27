@@ -823,21 +823,22 @@ function abrirEnlace() {
   }
   history.replaceState(null, '', location.pathname + location.search);   // quitarlo de la barra: lo que cambies ya es tuyo
 }
-async function copiarEnlace(boton, hecho, ms) {
+async function copiarEnlace(boton, hecho, ms, mensaje) {
   const antes = boton.dataset.texto ??= boton.textContent, enlace = enlaceDe(leerOpciones());
   $('enlace').value = enlace;
-  try { await navigator.clipboard.writeText(enlace); boton.textContent = hecho; }
+  try { await navigator.clipboard.writeText(mensaje ? mensaje(leerOpciones(), enlace) : enlace); boton.textContent = hecho; }
   catch { $('enlace').scrollIntoView({ block: 'center' }); $('enlace').select(); boton.textContent = '👉 Cópialo de «Compartir este diseño»'; }
   setTimeout(() => { boton.textContent = antes; }, ms);
 }
 $('compartir').onclick = () => copiarEnlace($('compartir'), '✅ Copiado', 2500);
 // En la web pública no se descarga el modelo: en su lugar, el diseño se envía al dueño del taller
 $('enviar').hidden = !!window.TALLER;
-$('enviar').onclick = () => copiarEnlace($('enviar'), '✅ Copiado: pégalo en un mensaje y mándamelo', 6000);
+$('enviar').onclick = () => copiarEnlace($('enviar'), '✅ Copiado: pégalo en un mensaje y mándamelo', 6000, mensajePedido);
 $('enlace').addEventListener('focus', () => $('enlace').select());
 
 abrirEnlace();
 ajustar();
 actualizarBloqueos();
 aplicarGenero();
+iniciarPrecio();
 pedirPeana();

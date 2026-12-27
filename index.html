@@ -288,6 +288,15 @@
   </div>
   <div class="info" id="info"></div>
 
+  <h2>Precio orientativo <small>(entrega en mano)</small></h2>
+  <div class="linea">
+    <label class="mini">Cuántas <input id="precioN" type="number" min="1" max="500" value="1"></label>
+  </div>
+  <div id="precioInfo" role="status"></div>
+  <label class="fila">Ver un pack <select id="precioPack"><option value="">— elegir —</option></select></label>
+  <div class="info" id="packInfo" role="status"></div>
+  <div class="info">El precio definitivo te lo confirmo al hacer el pedido. Las peanas van sin pintar y sin la miniatura.</div>
+
 
   <h2>Mis recetas <small>(se guardan en este navegador)</small></h2>
   <div class="linea">
@@ -353,6 +362,7 @@
 <script src="fuentes/droid-sans-bold.js"></script>
 <script src="fuentes/droid-serif-bold.js"></script>
 <script src="fuentes/privadas/indice.js" onerror="this.remove()"></script>
+<script src="js/precios.js"></script>
 <script type="module">
 // Las librerías de internet se cargan aquí y se dejan a mano para app.js
 import * as THREE from 'three';
