@@ -67,3 +67,5 @@ input[type=checkbox] { accent-color:var(--acento); width:18px; height:18px; flex
 .colorEscudo { display:flex; align-items:center; gap:4px; font-size:12px; }
 .colorEscudo .muestra { width:16px; height:16px; border-radius:3px; border:1px solid #0006; flex:none; }
 .colorEscudo select { padding:2px 4px; font-size:12px; }
+
+.autoria { margin:18px 0 4px; padding-top:10px; border-top:1px solid var(--borde); color:var(--suave); font-size:11px; line-height:1.45; }

@@ -292,7 +292,7 @@
   <h2>Mis recetas <small>(se guardan en este navegador)</small></h2>
   <div class="linea">
     <input id="recetaNombre" placeholder="Nombre de la receta" maxlength="60">
-    <button id="recetaGuardar">Guardar</button>
+    <button id="recetaGuardar" title="Apunta las opciones elegidas en este navegador (no descarga nada)">Guardar receta</button>
   </div>
   <div class="linea">
     <select id="recetaLista" aria-label="Recetas guardadas"></select>
@@ -305,6 +305,9 @@
     <button id="compartir" title="Un enlace a la web pública con todas tus opciones: quien lo abra verá esta misma peana">🔗 Copiar enlace</button>
     <input id="enlace" readonly aria-label="Enlace al diseño" placeholder="(pulsa el botón)">
   </div>
+
+  <p class="autoria">© 2026 Croquet World Studios. Prohibido copiar o reutilizar este programa sin permiso.
+    Las letras y las piezas de placas de otros autores conservan su propia licencia.</p>
 </aside>
 <main>
   <canvas id="lienzo"></canvas>
