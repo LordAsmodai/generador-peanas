@@ -244,6 +244,7 @@ async function crearPeana(op) {
 }
 
 // "32" o "60x35" (para nombres de archivo y avisos); con "largo", solo lo más largo, en número
+const enMm = (t) => String(t).replace('.', ',').replace('x', ' × ') + ' mm';      // 28.5 → «28,5 mm»
 const medida = (op, largo) => op.ovalo ? (largo ? Number(op.ovalo.split('x')[0]) : op.ovalo) : op.tamano;
 
 // =====================================================================
@@ -616,9 +617,9 @@ function pedirPeana() {
       if (op.tapa) lineas.push('Solo tapa: lámina de 1,2 mm para pegar encima de tu peana');
       else if (op.hueca) lineas.push('Hueca por debajo: imprímela inclinada o con soportes, no apoyada boca abajo en la plataforma (haría ventosa y guardaría resina dentro)');
       const sinSitio = avisos.filter(a => NOMBRES_AVISO[a]);
-      if (sinSitio.length) lineas.push(`ℹ️ No caben ${sinSitio.map(a => NOMBRES_AVISO[a]).join(' ni ')} a escala real en una peana de ${medida(op)} mm`);
+      if (sinSitio.length) lineas.push(`ℹ️ No caben ${sinSitio.map(a => NOMBRES_AVISO[a]).join(' ni ')} a escala real en una peana de ${enMm(medida(op))}`);
       for (const a of avisos) if (OTROS_AVISOS[a]) lineas.push('ℹ️ ' + OTROS_AVISOS[a]);
-      if (op.placa === 'suelta') lineas.push('Placa suelta: la cara de dentro encaja en el lateral de una peana de ' + medida(op) + ' mm');
+      if (op.placa === 'suelta') lineas.push('Placa suelta: la cara de dentro encaja en el lateral de una peana de ' + enMm(medida(op)));
       lineas.push(`Resina aprox.: <b>${vol.toFixed(1)} ml</b>`, `Alto total: ${(caja.max[2] - caja.min[2]).toFixed(1)} mm`,
         `Triángulos: ${numTri.toLocaleString('es')}`, `Generada en ${((performance.now() - t0) / 1000).toFixed(1)} s`);
       $('info').innerHTML = lineas.join('<br>');
