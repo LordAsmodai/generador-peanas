@@ -597,6 +597,7 @@ const OTROS_AVISOS = {
 let pendiente = null, ocupadoGen = false;
 function pedirPeana() {
   clearTimeout(pendiente);
+  pintarPrecio();                 // el precio cambia ya, sin esperar a que salga la peana
   pendiente = setTimeout(async () => {
     if (ocupadoGen) { pedirPeana(); return; }
     ocupadoGen = true;

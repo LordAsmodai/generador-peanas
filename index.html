@@ -288,7 +288,7 @@
   </div>
   <div class="info" id="info"></div>
 
-  <h2>Precio orientativo <small>(entrega en mano)</small></h2>
+  <h2 id="precioTitulo">Precio orientativo <small>(entrega en mano)</small></h2>
   <div class="linea">
     <label class="mini">Cuántas <input id="precioN" type="number" min="1" max="500" value="1"></label>
   </div>
@@ -333,6 +333,10 @@
     </div>
     <div class="marcaInfo" id="marcaInfo"></div>
   </div>
+  <button id="precioBarra" title="Ver el detalle y elegir cuántas">
+    <span><small>Precio orientativo</small><span id="barraCuantas"></span></span>
+    <strong id="barraTotal"></strong>
+  </button>
   <div class="aviso" id="aviso"><span>Cargando…</span></div>
 </main>
 

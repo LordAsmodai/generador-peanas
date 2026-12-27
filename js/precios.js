@@ -97,7 +97,11 @@ function pintarPrecio() {
     for (const [t, c] of lineas) fila(t, c ? euros(c) : 'gratis', '');
   };
   const n = cuantasPide();
-  bloque(n === 1 ? 'Este diseño' : `Este diseño × ${n}`, pedidoDe(op, n));
+  const pedido = pedidoDe(op, n), clase = piezaDe(op, tam).clase, pack = pedido.lineas.find(([t]) => /^(Pack|Descuento)/.test(t));
+  bloque(n === 1 ? 'Este diseño' : `Este diseño × ${n}`, pedido);
+  // La barra que está siempre a la vista
+  $('barraTotal').textContent = euros(pedido.total);
+  $('barraCuantas').textContent = `${n} ${clase}${n > 1 ? 's' : ''} de ${enMm(tam)}${pack ? ' · ' + pack[0].replace('del ', '') : ''}`;
   const extra = precioExtra && precioExtra(op, tam);
   if (extra) bloque(...extra);
 }
@@ -105,5 +109,6 @@ function iniciarPrecio() {          // la llama app.js cuando ya está todo list
   for (const k of PACKS) $('precioPack').add(new Option(k.nombre, k.id));
   for (const id of ['precioN', 'precioPack']) $(id).addEventListener('input', pintarPrecio);
   new MutationObserver(pintarPrecio).observe($('info'), { childList: true });   // cada vez que sale una peana nueva
+  $('precioBarra').onclick = () => { $('precioTitulo').scrollIntoView({ behavior: 'smooth', block: 'start' }); $('precioN').focus({ preventScroll: true }); };
   pintarPrecio();
 }

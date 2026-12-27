@@ -45,6 +45,11 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline:2px so
 .marcar button.activo { background:var(--acento); color:#111; border-color:var(--acento); }
 .marcaInfo { color:var(--suave); font-size:12px; }
 #marcaBotones { display:none; }
+#precioBarra { position:absolute; right:16px; bottom:16px; z-index:5; display:flex; align-items:center; justify-content:space-between; gap:18px; text-align:left; padding:9px 14px; background:var(--panel); }
+#precioBarra:hover { background:#36333d; }
+#precioBarra small { display:block; font-size:11px; color:var(--suave); }
+#barraCuantas { font-size:13px; }
+#barraTotal { font-size:22px; color:var(--acento); white-space:nowrap; }
 main.marcando canvas { cursor:crosshair; }
 input[type=checkbox] { accent-color:var(--acento); width:18px; height:18px; flex:none; }
 
@@ -55,6 +60,9 @@ input[type=checkbox] { accent-color:var(--acento); width:18px; height:18px; flex
   aside { width:auto; border-right:0; border-top:1px solid var(--borde); overflow:visible; }
   select, input { font-size:16px; }
   .ayuda, .vista small { display:none; }
+  /* El precio, pegado abajo de la pantalla aunque se baje por las opciones */
+  body { padding-bottom:calc(62px + env(safe-area-inset-bottom)); }
+  #precioBarra { position:fixed; inset:auto 0 0 0; border-radius:0; border-width:1px 0 0; padding:9px 18px calc(9px + env(safe-area-inset-bottom)); }
 }
 
 /* Mi escudo: la vista, la lista de escudos y la altura de cada color */
