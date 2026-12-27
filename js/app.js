@@ -616,7 +616,7 @@ function pedirPeana() {
         : volSuelto < 0.2 ? '✅ Una sola pieza, lista para imprimir (se limpiaron motitas sueltas)'
         : `✅ Una sola pieza (se quitaron ${sueltos} trocito(s) suelto(s), ${volSuelto.toFixed(1)} mm³)`];
       if (op.tapa) lineas.push('Solo tapa: lámina de 1,2 mm para pegar encima de tu peana');
-      else if (op.hueca) lineas.push('Hueca por debajo: imprímela inclinada o con soportes, no apoyada boca abajo en la plataforma (haría ventosa y guardaría resina dentro)');
+      else if (op.hueca && window.TALLER) lineas.push('Hueca por debajo: imprímela inclinada o con soportes, no apoyada boca abajo en la plataforma (haría ventosa y guardaría resina dentro)');
       const sinSitio = avisos.filter(a => NOMBRES_AVISO[a]);
       if (sinSitio.length) lineas.push(`ℹ️ No caben ${sinSitio.map(a => NOMBRES_AVISO[a]).join(' ni ')} a escala real en una peana de ${enMm(medida(op))}`);
       for (const a of avisos) if (OTROS_AVISOS[a]) lineas.push('ℹ️ ' + OTROS_AVISOS[a]);
