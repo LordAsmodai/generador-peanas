@@ -79,7 +79,7 @@ function pintarPack() {
 }
 const cuantasPide = () => Math.max(1, Math.min(500, Math.floor(Number($('precioN').value)) || 1));
 const pedidoDe = (op, n) => calcularPedido(Array(n).fill(piezaDe(op, String(medida(op)))), op.iman, usaEscudo(op));
-// Lo que se manda con «Enviar mi diseño»: cuántas, el precio y el enlace
+// Lo que se manda con «Pedir por WhatsApp» y «Copiar el pedido»: cuántas, el precio y el enlace
 function mensajePedido(op, enlace) {
   const n = cuantasPide();
   return `Hola, quiero ${n} como esta (precio orientativo: ${euros(pedidoDe(op, n).total)}):\n${enlace}`;

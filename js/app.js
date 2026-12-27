@@ -833,8 +833,16 @@ async function copiarEnlace(boton, hecho, ms, mensaje) {
 }
 $('compartir').onclick = () => copiarEnlace($('compartir'), '✅ Copiado', 2500);
 // En la web pública no se descarga el modelo: en su lugar, el diseño se envía al dueño del taller
-$('enviar').hidden = !!window.TALLER;
+$('enviar').hidden = $('pedir').hidden = !!window.TALLER;
 $('enviar').onclick = () => copiarEnlace($('enviar'), '✅ Copiado: pégalo en un mensaje y mándamelo', 6000, mensajePedido);
+// WhatsApp con el mensaje escrito y sin número: el cliente elige el contacto. Un enlace muy largo
+// (con escudo propio) puede no abrirse bien: entonces se copia para pegarlo a mano
+const LARGO_WHATSAPP = 2000;
+$('pedir').onclick = () => {
+  const op = leerOpciones(), url = 'https://wa.me/?text=' + encodeURIComponent(mensajePedido(op, enlaceDe(op)));
+  if (url.length > LARGO_WHATSAPP) copiarEnlace($('pedir'), '✅ Copiado: abre WhatsApp y pégalo', 6000, mensajePedido);
+  else window.open(url, '_blank', 'noopener');
+};
 $('enlace').addEventListener('focus', () => $('enlace').select());
 
 abrirEnlace();
