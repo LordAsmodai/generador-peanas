@@ -253,7 +253,7 @@ function casco(c) {
   if (op.cascoAdorno && PIEZAS_CASCO[op.cascoAdorno]) PIEZAS_CASCO[op.cascoAdorno](k); else modelo.adorno(k);
   k.casco.push(k.cupula);
   // de pie, un poco echado hacia atrás, o (solo los de humanos sin cuernos) tumbado de lado
-  const tumbado = nombre === 'humanos' && k.hueso.length === cuernosAntes && azar() < 0.25;
+  const tumbado = !op.cascoRecto && nombre === 'humanos' && k.hueso.length === cuernosAntes && azar() < 0.25;
   const g = tumbado ? [0, (azar() < 0.5 ? -1 : 1) * 72, 0] : [entre(-8, 0), 0, 0], [ex, ey, ez] = modelo.escala;
   const res = [];
   for (const [tipo, lista] of [['casco_' + nombre, k.casco], ['metal', k.metal], ['hueso', k.hueso]]) {

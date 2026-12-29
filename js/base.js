@@ -257,6 +257,7 @@ function crearContexto(op, wasm) {
 // se colocan en lo que queda.
 const PASOS = [];   // se rellena al final (cuando ya están cargados todos los archivos)
 function generar(op, wasm) {
+  if (esFicha(op)) return generarFicha(op, wasm);    // monedas, marcadores y mascotas (fichas.js)
   const c = crearContexto(conDorsal(op), wasm);      // con dorsal en la placa, el número va delante del nombre
   if (op.placa === 'suelta') return generarPlacaSuelta(c);   // solo la placa con nombre (placa.js)
   for (const paso of PASOS) paso(c);

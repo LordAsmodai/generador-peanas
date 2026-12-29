@@ -40,7 +40,7 @@ function pelota(c) {
     pinchos.push(pincho(c, p, n, 0.3, 0.11), M.sphere(0.15, 14).scale([1, 1, 1]).translate(p.map((q, j) => q - n[j] * 0.08)));
   }
   // apoyada un poco de lado y con una punta algo levantada
-  const g = [entre(-40, 40), entre(-12, 12), 0];
+  const g = c.sinGiro ? [0, 0, 0] : [entre(-40, 40), entre(-12, 12), 0];
   return [['cuero', cuero], ['hueso', M.union(claro)], ['metal', M.union(pinchos)]].map(([t, m]) => [t, m.rotate(g).scale([R, R, R])]);
 }
 

@@ -41,6 +41,7 @@ function cargarScript(ruta) {
 // Antes de generar: carga la letra elegida si aún no está
 async function prepararLetra(op) {
   const cargar = (clave) => { const l = LETRAS_PLACA[clave]; return l && !FUENTES_PLACA[clave] ? cargarScript('fuentes/' + l[1] + '.js') : null; };
+  if (esFicha(op)) { await cargar(op.fLetra); return; }
   if (op.placa !== 'no' || op.dorsal) await cargar(op.letra);
   // las inscripciones del aro y de la franja van con letra romana (templo.js)
   if ((op.aro === 'texto' && op.aroTexto) || (op.zona && op.zona !== 'no' && op.franjaTexto)) await cargar(LETRA_INSCRIPCION);

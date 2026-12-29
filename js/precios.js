@@ -82,6 +82,7 @@ const pedidoDe = (op, n) => calcularPedido(Array(n).fill(piezaDe(op, String(medi
 // Lo que se manda con «Pedir por WhatsApp» y «Copiar el pedido»: cuántas, el precio y el enlace
 function mensajePedido(op, enlace) {
   const n = cuantasPide();
+  if (esFicha(op)) return `Hola, quiero ${n} como esta (${NOMBRE_PIEZA[op.pieza]} de ${enMm(op.fTam)}, precio a consultar):\n${enlace}`;
   return `Hola, quiero ${n} como esta (precio orientativo: ${euros(pedidoDe(op, n).total)}):\n${enlace}`;
 }
 function pintarPrecio() {
@@ -97,6 +98,14 @@ function pintarPrecio() {
     for (const [t, c] of lineas) fila(t, c ? euros(c) : 'gratis', '');
   };
   const n = cuantasPide();
+  if (esFicha(op)) {                 // las fichas todavía no tienen precio
+    const p = document.createElement('div');
+    p.className = 'info'; p.textContent = 'El precio de las monedas, los marcadores y las mascotas te lo digo al hacer el pedido.';
+    caja.appendChild(p);
+    $('barraTotal').textContent = 'A consultar';
+    $('barraCuantas').textContent = `${n} ${{ moneda: 'moneda', marcador: 'marcador', mascota: 'mascota' }[op.pieza]}${n > 1 ? (op.pieza === 'marcador' ? 'es' : 's') : ''} de ${enMm(op.fTam)}`;
+    return;
+  }
   const pedido = pedidoDe(op, n), clase = piezaDe(op, tam).clase, pack = pedido.lineas.find(([t]) => /^(Pack|Descuento)/.test(t));
   bloque(n === 1 ? 'Este diseño' : `Este diseño × ${n}`, pedido);
   // La barra que está siempre a la vista

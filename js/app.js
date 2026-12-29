@@ -126,7 +126,7 @@ escena.add(new THREE.HemisphereLight(0xdcd6ff, 0x2a2430, 1.1));
 const sol = new THREE.DirectionalLight(0xffffff, 2.2); sol.position.set(-30, -20, 50); escena.add(sol);
 const contra = new THREE.DirectionalLight(0x9fe8ff, 0.7); contra.position.set(30, 40, 20); escena.add(contra);
 const material = new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0.0, flatShading: true, vertexColors: true });
-let malla = null, mallaActual = null, tiposActuales = {}, tamanoVista = 0;
+let malla = null, mallaActual = null, tiposActuales = {}, tamanoVista = '';
 
 // Colores de la vista pintada (solo para la pantalla)
 const COLORES = {
@@ -140,9 +140,12 @@ const COLORES = {
   casco_nomuertos: 0x55406b, casco_ratas: 0x7d6a2c, casco_caos: 0x7a1c1c, casco_lagartos: 0x1f8a7d, suelo_chapas: 0x5d6068, suelo_rejilla: 0x5d6068,
   suelo_hexagonos: 0xcfc3a4, suelo_ladrillos: 0x9a4f3c, flor_suelo: 0xc9a43a, marco: 0x6e7078,
   brasas: 0x7a2e12, cable: 0x2a2b30, laton: 0xc9a043, municion: 0x56613f, poste: 0xff7a1a, sangre: 0x7d1414, linea: 0xf0f0ea, escudo: 0xd8c27a, escudo1: 0x6e5630, escudo2: 0xa8874c, escudo3: 0xe2cc8e,
+  mascota_humanos: 0xc08a55, mascota_orcos: 0x94714e, mascota_goblins: 0x7fa83a, mascota_elfos: 0xe8e0cf, mascota_enanos: 0x80522f, mascota_ratas: 0x8d8078, mascota_caos: 0x6d3a2c, mascota_lagartos: 0xa3ad4c,
+  pelo_humanos: 0x5d3c22, pelo_orcos: 0x2b2420, pelo_goblins: 0x4d6b2e, pelo_elfos: 0xb9a673, pelo_enanos: 0xc4662a, pelo_nomuertos: 0x55406b, pelo_ratas: 0xb9aa9c, pelo_caos: 0x201a1c, pelo_lagartos: 0xd9752f,
+  ficha: 0x5b4630, ficha_borde: 0xd0a650,
   cera: 0xe2d8bd, llama: 0xffb040, sello: 0x9a1f22, pergamino: 0xd8c49a,
 };
-const BRILLAN = new Set(['lava', 'agua', 'suelo_nieve', 'letras', 'placa', 'llama', 'linea']);   // estos no se oscurecen con el "lavado"
+const BRILLAN = new Set(['lava', 'agua', 'suelo_nieve', 'letras', 'placa', 'llama', 'linea', 'ficha', 'ficha_borde']);   // estos no se oscurecen con el "lavado"
 const GRIS_RESINA = 0x8c849a;
 
 function ajustar() {
@@ -174,7 +177,13 @@ function colores(mesh, pos) {
   return col;
 }
 
-function mostrar(mesh, tamano) {   // tamano: lo más largo de la peana, en mm
+// La malla en su sitio: Z arriba. La moneda, de pie y algo echada hacia atrás, para verla de frente;
+// si se le ha dado la vuelta, por la otra cara
+function colocarMalla() {
+  if (!malla) return;
+  malla.rotation.x = pieza !== 'moneda' ? -Math.PI / 2 : (volteada ? Math.PI : 0) - 0.3;
+}
+function mostrar(mesh, tamano, alto = 0) {   // tamano: lo más largo de la peana, en mm; alto: solo en las mascotas
   const n = mesh.numProp, vp = mesh.vertProperties, tv = mesh.triVerts;
   const pos = new Float32Array(tv.length * 3);
   for (let i = 0; i < tv.length; i++) {
@@ -186,14 +195,18 @@ function mostrar(mesh, tamano) {   // tamano: lo más largo de la peana, en mm
   geo.computeVertexNormals();
   if (malla) { escena.remove(malla); malla.geometry.dispose(); }
   malla = new THREE.Mesh(geo, material);
-  malla.rotation.x = -Math.PI / 2;   // en la impresora Z es "arriba"; en el visor es Y
+  colocarMalla();                    // en la impresora Z es "arriba"; en el visor es Y
   escena.add(malla);
   pintarMarcas();                    // las chinchetas, a la altura de la peana nueva
-  if (tamano !== tamanoVista) {      // recolocar la cámara solo si cambia el tamaño
-    tamanoVista = tamano;
-    const dist = tamano * 1.8 / Math.min(1, camara.aspect);   // más lejos si la ventana es estrecha
-    camara.position.set(0, dist * 0.62, dist * 0.78);
-    controles.target.set(0, 3, 0);
+  const vista = `${pieza} ${tamano}`;
+  if (vista !== tamanoVista) {       // recolocar la cámara solo si cambia el tamaño o lo que se hace
+    tamanoVista = vista;
+    const dist = Math.max(tamano, alto * 1.15) * 1.8 / Math.min(1, camara.aspect);   // más lejos si la ventana es estrecha
+    if (pieza === 'marcador') camara.position.set(0, alto / 2 + dist * 0.66, dist * 0.66);
+    else if (alto) camara.position.set(dist * 0.1, alto / 2 + dist * 0.38, dist * 0.88);  // la mascota, casi de frente
+    else if (pieza === 'moneda') camara.position.set(0, dist * 0.17, dist * 1.1);        // la moneda, de frente
+    else camara.position.set(0, dist * 0.62, dist * 0.78);
+    controles.target.set(0, alto ? alto * 0.47 : pieza === 'moneda' ? 0 : 3, 0);
   }
 }
 
@@ -245,7 +258,7 @@ async function crearPeana(op) {
 
 // "32" o "60x35" (para nombres de archivo y avisos); con "largo", solo lo más largo, en número
 const enMm = (t) => String(t).replace('.', ',').replace('x', ' × ') + ' mm';      // 28.5 → «28,5 mm»
-const medida = (op, largo) => op.ovalo ? (largo ? Number(op.ovalo.split('x')[0]) : op.ovalo) : op.tamano;
+const medida = (op, largo) => esFicha(op) ? Number(op.fTam) : op.ovalo ? (largo ? Number(op.ovalo.split('x')[0]) : op.ovalo) : op.tamano;
 
 // =====================================================================
 //  Panel de opciones
@@ -507,7 +520,7 @@ $('escudoArchivo').addEventListener('change', async () => {
     if (!guardarEscudos(todos)) avisar('Este navegador no deja guardar más escudos: se usa, pero no se queda en la lista.');
     pintarListaEscudos(nombre);
     ponerEscudo(e);
-    if (!$('simbolo').value && !$('escudoSuelo').checked) $('simbolo').value = 'escudo';
+    if (!$('simbolo').value && !$('escudoSuelo').checked && pieza === 'peana') $('simbolo').value = 'escudo';
     pedirPeana();
   } catch (err) { console.error(err); avisar('No se pudo leer esa imagen: prueba con un PNG o un JPG.'); }
 });
@@ -544,7 +557,7 @@ function leerOpciones() {
            escudo, escudoSuelo: $('escudoSuelo').checked, medallon: $('medallon').checked, aro: $('aro').value, aroTexto: $('aroTexto').value.trim(),
            adorno1: $('adorno1').value, version1: Number($('version1').value) || 0,
            adorno2: $('adorno2').value, version2: Number($('version2').value) || 0,
-           semilla: Math.max(1, Number($('semilla').value) || 1), elementos };
+           semilla: Math.max(1, Number($('semilla').value) || 1), elementos, ...leerFicha() };
 }
 const ponerNivel = (id, v) => { $('e_' + id).value = v; $('n_' + id).textContent = NIVELES[v]; };
 function ponerOpciones(o) {
@@ -567,6 +580,7 @@ function ponerOpciones(o) {
   $('ambiente').value = '';
   actualizarBloqueos();
   aplicarGenero();
+  ponerFicha(o);
 }
 // Con "solo tapa" no hay imán ni hueco debajo
 function actualizarBloqueos() {
@@ -609,18 +623,19 @@ function pedirPeana() {
       const { mesh, tipoDe, avisos, sueltos, volSuelto, vol: volumen, caja, numTri } = await crearPeana(op);
       tiposActuales = tipoDe;
       mallaActual = mesh;
-      mostrar(mallaActual, medida(op, true));
+      mostrar(mallaActual, medida(op, true), op.pieza === 'mascota' || op.pieza === 'marcador' ? caja.max[2] : 0);
       const vol = volumen / 1000;
       // lo que queda suelto se quita; si es solo polvo (menos de 0,2 mm³) no merece la pena alarmar
       const lineas = [sueltos === 0 ? '✅ Una sola pieza, lista para imprimir'
         : volSuelto < 0.2 ? '✅ Una sola pieza, lista para imprimir (se limpiaron motitas sueltas)'
         : `✅ Una sola pieza (se quitaron ${sueltos} trocito(s) suelto(s), ${volSuelto.toFixed(1)} mm³)`];
-      if (op.tapa) lineas.push('Solo tapa: lámina de 1,2 mm para pegar encima de tu peana');
+      if (esFicha(op)) lineas.push(...notasFicha(op));
+      else if (op.tapa) lineas.push('Solo tapa: lámina de 1,2 mm para pegar encima de tu peana');
       else if (op.hueca && window.TALLER) lineas.push('Hueca por debajo: imprímela inclinada o con soportes, no apoyada boca abajo en la plataforma (haría ventosa y guardaría resina dentro)');
       const sinSitio = avisos.filter(a => NOMBRES_AVISO[a]);
       if (sinSitio.length) lineas.push(`ℹ️ No caben ${sinSitio.map(a => NOMBRES_AVISO[a]).join(' ni ')} a escala real en una peana de ${enMm(medida(op))}`);
       for (const a of avisos) if (OTROS_AVISOS[a]) lineas.push('ℹ️ ' + OTROS_AVISOS[a]);
-      if (op.placa === 'suelta') lineas.push('Placa suelta: la cara de dentro encaja en el lateral de una peana de ' + enMm(medida(op)));
+      if (op.placa === 'suelta' && !esFicha(op)) lineas.push('Placa suelta: la cara de dentro encaja en el lateral de una peana de ' + enMm(medida(op)));
       lineas.push(`Resina aprox.: <b>${vol.toFixed(1)} ml</b>`, `Alto total: ${(caja.max[2] - caja.min[2]).toFixed(1)} mm`,
         `Triángulos: ${numTri.toLocaleString('es')}`, `Generada en ${((performance.now() - t0) / 1000).toFixed(1)} s`);
       $('info').innerHTML = lineas.join('<br>');
@@ -662,6 +677,7 @@ document.querySelectorAll('#opciones select, #opciones input').forEach(el => el.
 }));
 $('otra').onclick = () => { $('semilla').value = Math.floor(Math.random() * 99999) + 1; pedirPeana(); };
 $('sorpresa').onclick = () => {
+  if (pieza !== 'peana') { fichaAlAzar(); return; }
   const r = Math.random;
   // parte de un ambiente al azar y lo varía un poco, para que quede con sentido
   const nombres = Object.keys(AMBIENTES).filter(n => !GENEROS[genero] || GENEROS[genero].amb.includes(n)), nombre = nombres[Math.floor(r() * nombres.length)];
@@ -707,7 +723,7 @@ function alturaEn(x, y) {
 }
 function pintarMarcas() {
   grupoMarcas.clear();
-  grupoMarcas.visible = $('placa').value !== 'suelta';
+  grupoMarcas.visible = $('placa').value !== 'suelta' && pieza === 'peana';
   for (const m of marcas) {
     const z = alturaEn(m.x, m.y);
     for (const g of [geoPunta, geoBola]) {
@@ -795,12 +811,17 @@ pintarRecetas();
 //  la que puede abrir cualquiera.
 // =====================================================================
 const WEB_PUBLICA = 'https://lordasmodai.github.io/generador-peanas/';
+prepararFichas();
 const INICIALES = { ...leerOpciones(), escudo: null };   // como sale la app al abrirla (sin el escudo que recuerde este navegador)
 const aTexto64 = (s) => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const deTexto64 = (s) => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (ch) => ch.charCodeAt(0)));
 function enlaceDe(op) {
   const d = {}, e = {};
-  if (op.escudo && !op.escudoSuelo && op.simbolo !== 'escudo' && !op.marcas.some(m => m.tipo === 'escudo')) op = { ...op, escudo: null };   // cargado pero sin usar: no alarga el enlace
+  if (esFicha(op)) {                 // de una ficha, solo lo suyo
+    const usa = fichaUsaEscudo(op);
+    op = { ...Object.fromEntries(Object.entries(op).filter(([k]) => k === 'pieza' || /^f[A-Z]/.test(k))), escudo: usa ? op.escudo : null, elementos: INICIALES.elementos };
+  } else   if (op.escudo && !op.escudoSuelo && op.simbolo !== 'escudo' && !op.marcas.some(m => m.tipo === 'escudo')) op = { ...op, escudo: null };   // cargado pero sin usar: no alarga el enlace
+  if (!esFicha(op)) op = Object.fromEntries(Object.entries(op).filter(([k]) => !/^f[A-Z]/.test(k)));     // y de una peana, nada de fichas
   for (const [k, v] of Object.entries(op)) if (k !== 'elementos' && JSON.stringify(v) !== JSON.stringify(INICIALES[k])) d[k] = v;
   for (const [k, v] of Object.entries(op.elementos)) if (v !== INICIALES.elementos[k]) e[k] = v;
   if (Object.keys(e).length) d.elementos = e;
@@ -849,5 +870,6 @@ abrirEnlace();
 ajustar();
 actualizarBloqueos();
 aplicarGenero();
+aplicarPieza();
 iniciarPrecio();
 pedirPeana();

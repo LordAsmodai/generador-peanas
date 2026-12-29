@@ -21,6 +21,9 @@
 <body>
 <aside>
   <h1>Generador de peanas</h1>
+  <div id="piezas" role="group" aria-label="Qué quieres hacer">
+    <button data-p="peana" class="activo">⚫ Peana</button><button data-p="moneda">🪙 Moneda</button><button data-p="marcador">📌 Marcador</button><button data-p="mascota">🐗 Mascota</button>
+  </div>
   <div id="generos" role="group" aria-label="Qué tipo de peanas ver">
     <button data-g="todo">Todo</button><button data-g="fantasia">🐉 Fantasía</button><button data-g="scifi">🚀 Sci-fi</button><button data-g="football">🏈 Fantasy football</button>
   </div>
@@ -235,6 +238,7 @@
     <label class="fila" title="En relieve en el lateral de la peana">Símbolo en el canto
       <select id="simbolo"><option value="" selected>Ninguno</option><option value="flor">Flor de lis</option><option value="escudo">Mi escudo</option></select>
     </label>
+    <div id="escudoPeana"><div id="escudoBloque">
     <div class="escudo" title="Sube una imagen (PNG o JPG): se separa en sus colores y cada color sale a la altura que elijas. Se queda solo en este navegador">
       <canvas id="escudoVista" width="64" height="64"></canvas>
       <div class="escudoMandos">
@@ -247,6 +251,7 @@
       </div>
     </div>
     <div id="escudoColores" title="La altura de cada color: Nada es el fondo"></div>
+    </div></div>
     <div class="linea">
       <label class="mini" title="El escudo en relieve en el suelo, delante (o donde lo marques con «Marcar sitio»)"><input id="escudoSuelo" type="checkbox"> Mi escudo también en el suelo</label>
     </div>
@@ -257,7 +262,7 @@
           <option value="remaches">Con remaches</option>
           <option value="estandarte">Estandarte</option>
         </optgroup>
-        <optgroup label="Del kit de Blood Bowl" id="formasKit"></optgroup>
+        <optgroup label="Del kit de fantasy football" id="formasKit"></optgroup>
       </select>
     </label>
     <label class="fila">Adorno <select id="adorno1"><option value="">Ninguno</option></select></label>
@@ -279,6 +284,31 @@
 
     <h2>Variación</h2>
     <label class="fila">Semilla <input id="semilla" type="number" value="1" min="1"></label>
+  </div>
+
+  <div id="opcionesFicha" hidden>
+    <label class="fila" data-p="moneda marcador" title="Rellena el texto y el dibujo; luego cambia lo que quieras">Idea para empezar
+      <select id="fPlantilla"><option value="">— elegir —</option></select>
+    </label>
+    <label class="fila" title="Cada equipo tiene su animal y su casco">Equipo <select id="fEquipo"></select></label>
+    <label class="fila">Tamaño
+      <select id="fTam">
+        <option value="25">25 mm</option><option value="28.5">28,5 mm</option><option value="32">32 mm</option><option value="40">40 mm</option><option value="50">50 mm</option>
+      </select>
+    </label>
+    <label class="fila" data-p="moneda marcador"><span data-p="moneda">Dibujo de la cara</span><span data-p="marcador">Qué lleva encima</span> <select id="fCara"></select></label>
+    <label class="fila" data-p="mascota">En el pecho
+      <select id="fPecho"><option value="nada">Nada</option><option value="numero">Número</option><option value="escudo">Mi escudo</option></select>
+    </label>
+    <label class="fila"><span data-p="moneda">Texto de la cara</span><span data-p="marcador mascota">Texto de la base</span> <input id="fTexto" maxlength="30" value="MI EQUIPO" placeholder="(sin texto)" autocomplete="off"></label>
+    <label class="fila" data-p="moneda">Dibujo de la cruz <select id="fCruz"></select></label>
+    <label class="fila" data-p="moneda">Texto de la cruz <input id="fTexto2" maxlength="30" value="TEMPORADA 1" placeholder="(sin texto)" autocomplete="off"></label>
+    <label class="fila" id="filaNumero">Número <input id="fNumero" inputmode="numeric" maxlength="3" value="1" autocomplete="off"></label>
+    <div id="escudoFicha" hidden></div>
+    <label class="fila">Borde
+      <select id="fBorde"><option value="liso">Liso</option><option value="cuentas">Con bolitas</option><option value="estriado">Canto estriado</option></select>
+    </label>
+    <label class="fila">Letra <select id="fLetra"></select></label>
   </div>
 
   <div class="botones">
@@ -334,6 +364,7 @@
     </div>
     <div class="marcaInfo" id="marcaInfo"></div>
   </div>
+  <button id="voltear" hidden title="Dar la vuelta a la moneda">🔄 Ver la otra cara</button>
   <button id="precioBarra" title="Ver el detalle y elegir cuántas">
     <span><small>Precio orientativo</small><span id="barraCuantas"></span></span>
     <strong id="barraTotal"></strong>
@@ -363,6 +394,9 @@
 <script src="js/placa.js"></script>
 <script src="kit/indice.js"></script>
 <script src="js/placa-kit.js"></script>
+<script src="js/mascotas.js"></script>
+<script src="js/fichas.js"></script>
+<script src="js/fichas-panel.js"></script>
 <script src="js/pasos.js"></script>
 <script src="fuentes/droid-sans-bold.js"></script>
 <script src="fuentes/droid-serif-bold.js"></script>

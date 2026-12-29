@@ -6,9 +6,9 @@ main { flex:1; position:relative; }
 canvas { display:block; width:100%; height:100%; }
 h1 { font-size:18px; margin:0 0 14px; }
 [hidden] { display:none !important; }
-#generos { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:0 0 14px; }
-#generos button { padding:7px 6px; font-size:13px; }
-#generos button.activo { background:var(--acento); color:#14231f; border-color:var(--acento); font-weight:600; }
+#generos, #piezas { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:0 0 14px; }
+#generos button, #piezas button { padding:7px 6px; font-size:13px; }
+#piezas button.activo, #generos button.activo { background:var(--acento); color:#14231f; border-color:var(--acento); font-weight:600; }
 h2 { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--suave); margin:20px 0 8px; font-weight:600; }
 h2 small { text-transform:none; letter-spacing:0; font-weight:400; }
 label.fila { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:6px 0; }
@@ -51,6 +51,9 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline:2px so
 #precioBarra small { display:block; font-size:11px; color:var(--suave); }
 #barraCuantas { font-size:13px; }
 #barraTotal { font-size:22px; color:var(--acento); white-space:nowrap; }
+#voltear { position:absolute; top:52px; left:16px; z-index:4; background:rgba(0,0,0,.45); }
+#fTexto, #fTexto2 { width:160px; }
+#fNumero { width:70px; }
 main.marcando canvas { cursor:crosshair; }
 input[type=checkbox] { accent-color:var(--acento); width:18px; height:18px; flex:none; }
 
