@@ -34,7 +34,7 @@ button.ancho { grid-column:1 / -1; }
 button.principal:hover { filter:brightness(1.08); }
 button:focus-visible, select:focus-visible, input:focus-visible { outline:2px solid var(--acento); outline-offset:1px; }
 .info { margin-top:14px; font-size:12px; color:var(--suave); line-height:1.6; }
-.aviso { position:absolute; inset:auto 0 16px 0; text-align:center; pointer-events:none; }
+.aviso { position:absolute; inset:auto 0 92px 0; text-align:center; pointer-events:none; }
 .aviso span { background:rgba(0,0,0,.55); padding:6px 14px; border-radius:20px; font-size:13px; }
 .error { color:#ff9a9a; }
 .ayuda { position:absolute; top:12px; right:16px; font-size:12px; color:var(--suave); pointer-events:none; }
@@ -71,6 +71,7 @@ input[type=checkbox] { accent-color:var(--acento); width:18px; height:18px; flex
   aside { width:auto; border-right:0; border-top:1px solid var(--borde); overflow:visible; }
   select, input { font-size:16px; }
   .ayuda, .vista small { display:none; }
+  .aviso { bottom:16px; }
   /* El precio, pegado abajo de la pantalla aunque se baje por las opciones */
   body { padding-bottom:calc(62px + env(safe-area-inset-bottom)); }
   #barra { position:fixed; inset:auto 0 0 0; padding:8px 12px calc(8px + env(safe-area-inset-bottom)); background:var(--panel); border-top:1px solid var(--borde); }

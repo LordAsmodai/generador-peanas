@@ -94,7 +94,7 @@ function pasoDeporte(c) {
       let b = c.M.union(piezas.map(([, m]) => m)).boundingBox();
       const radio = hechas.asta || Math.hypot(b.max[0] - b.min[0], b.max[1] - b.min[1]) / 2;
       const dist = Math.max(0, Rt - radio - (hechas.asta ? 0.8 : 0.3));
-      const ang = c.tomarHueco(c.gradosDe(radio * 2, dist), 0, 360, i === 0);
+      const ang = c.tomarHueco(c.gradosDe(radio * 2, dist), 0, 360, i === 0, c.lejos(dist, radio * 0.9));
       if (ang === null) break;
       const [x, y] = c.enBorde(ang, dist);
       if (hechas.mira) {                                               // que se le vea la cara desde fuera
@@ -256,7 +256,7 @@ function pasoLineas(c) {
     tramos.push(vertical ? [pos, -L, pos, L, w] : [-L, pos, L, pos, w]);
     // el poste de la zona de anotación va de pie sobre su línea, cerca del borde
     if (linea === 'anotacion') {
-      const s = (vertical ? c.ty : c.tx) * 0.62 * (azar() < 0.5 ? -1 : 1);
+      const s = (vertical ? c.ty : c.tx) * 0.62 * (azar() < 0.5 && !(c.sitio && vertical) ? -1 : 1);
       c.puntoPoste = vertical ? [pos, s] : [s, pos];
     }
   }

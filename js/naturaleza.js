@@ -50,9 +50,10 @@ function pasoPared(c) {
 function pasoColumna(c) {
   const { M, N, H, E, Rt, mm, fino, poner } = c;
   if (N.columna <= 0) return;
-  const ang = c.tomarHueco(55, 20, 160) ?? c.tomarHueco(55);
+  const r = 0.17 * mm, lejos = c.lejos(Math.max(0, Rt - r * 2.2), r * 1.6);
+  const ang = c.tomarHueco(55, 20, 160, false, lejos) ?? c.tomarHueco(55, 0, 360, false, lejos);
   if (ang === null) return;
-  const r = 0.17 * mm, z1 = 0.05 * mm;               // columna de unos 35 cm de grosor
+  const z1 = 0.05 * mm;               // columna de unos 35 cm de grosor
   const [x, y] = c.enBorde(ang, Math.max(0, Rt - r * 2.2));
   const tramos = 1 + N.columna, altoT = 0.35 * mm;
   const fuste = (alto) => {
@@ -76,8 +77,12 @@ function pasoColumna(c) {
     .add(M.cube([r * 2.5, r * 2.5, z1 * 0.67], true).translate([0, 0, z1 * 1.33]));
   poner('columna', zocalo.add(col.translate([0, 0, z1 * 1.55])).rotate([0, 0, entre(0, 90)]).translate([x, y, H - E]));
   if (N.columna >= 2) { // tambor caído
-    const [fx, fy] = c.enBorde(ang + entre(-30, 30), Math.max(0, Rt - r * 3.2 - altoT * 0.4));
-    poner('columna', fuste(altoT * 1.1).translate([0, 0, -altoT * 0.55]).rotate([90, 0, entre(0, 180)]).translate([fx, fy, H + r * 0.75]));
+    // con sitio para la figura, el tambor va a un lado, tumbado junto al borde
+    const dT = c.sitio ? Rt - Math.hypot(r, altoT * 0.55) - 0.2 : 0, aT = c.sitio && c.tomarHueco(c.gradosDe(altoT * 1.2, dT), 0, 360, false, c.lejos(dT, r * 1.1));
+    if (aT !== null) {
+      const [fx, fy] = c.sitio ? c.enBorde(aT, dT) : c.enBorde(ang + entre(-30, 30), Math.max(0, Rt - r * 3.2 - altoT * 0.4));
+      poner('columna', fuste(altoT * 1.1).translate([0, 0, -altoT * 0.55]).rotate([90, 0, c.sitio ? aT + entre(-15, 15) : entre(0, 180)]).translate([fx, fy, H + r * 0.75]));
+    }
   }
   if (N.columna >= 3) { // bloques sueltos
     for (let i = 0; i < 3; i++) {
@@ -97,7 +102,7 @@ function pasoCristales(c) {
   const { M, N, H, E, Rt, ks, poner } = c;
   const grupos = N.cristales === 3 ? 2 : N.cristales > 0 ? 1 : 0;
   for (let g = 0; g < grupos; g++) {
-    const ang = c.tomarHueco(38, 0, 360, g === 0);
+    const ang = c.tomarHueco(38, 0, 360, g === 0, c.lejos(Rt - 3.4 * ks, 2.6 * ks));
     if (ang === null) break;
     const [x, y] = c.enBorde(ang, Rt - 3.4 * ks);
     const n = 4 + N.cristales + entero(0, 2);
@@ -124,7 +129,7 @@ function pasoSetas(c) {
   const { N, H, E, Rt, ks, poner } = c;
   const gruposSetas = N.setas === 3 ? 2 : N.setas > 0 ? 1 : 0;
   for (let g = 0; g < gruposSetas; g++) {
-    const ang = c.tomarHueco(35, 0, 360, g === 0);
+    const ang = c.tomarHueco(35, 0, 360, g === 0, c.lejos(Rt - 2.6 * ks, 2.6 * ks));
     if (ang === null) break;
     const [x, y] = c.enBorde(ang, Rt - 2.6 * ks);
     const n = 2 + N.setas + entero(0, 1);
@@ -148,7 +153,11 @@ function pasoRaices(c) {
     let prev = M.sphere(r0, 10).translate([x, y, H + S + r0 * 0.05]);
     for (let i = 1; i <= n; i++) {
       dir += entre(-0.35, 0.35);
-      if (Math.hypot(x, y) > Rt - 0.8) dir = Math.atan2(-y, -x) + entre(-0.6, 0.6);   // vuelve hacia dentro
+      if (c.sitio) {                                         // rodea a la figura sin salirse del borde
+        const fuera = Math.atan2(y - c.sitio.y, x - c.sitio.x), cerca = c.libreEn(x, y, r0 + 0.4) < 0;
+        const lado = Math.sin(dir - fuera) >= 0 ? 1 : -1;
+        if (cerca) dir = fuera + lado * 1.2; else if (c.fueraDe(x, y, -1.2)) dir = Math.atan2(y, x) + lado * 1.9;
+      } else if (Math.hypot(x, y) > Rt - 0.8) dir = Math.atan2(-y, -x) + entre(-0.6, 0.6);   // vuelve hacia dentro
       x += Math.cos(dir) * paso; y += Math.sin(dir) * paso;
       const r = r0 * (1 - i / n) + 0.18;
       const ondula = Math.max(0, Math.sin(i * 0.7 + r0 * 9)) * r * 0.5;               // asoma y se hunde
@@ -159,12 +168,12 @@ function pasoRaices(c) {
     }
   }
   for (let i = 0; i < N.raices; i++) {
-    const ang = c.tomarHueco(30, 0, 360, i === 0);
+    const ang = c.tomarHueco(30, 0, 360, i === 0, c.lejos(Rt - 0.6, 1.4 * ks));
     if (ang === null) break;
     const [x, y] = c.enBorde(ang, Rt - 0.6);
     const r0 = entre(0.8, 1.15) * ks;
     poner('raiz', c.roca(2.4 * ks).translate([x, y, H]));   // nudo donde nace la raíz
-    raiz(x, y, (ang + 180 + entre(-35, 35)) * Math.PI / 180, Rt * entre(0.7, 1.1), r0, 0);
+    raiz(x, y, (ang + (c.sitio ? (Math.cos(ang * Math.PI / 180) > 0 ? 100 : -100) : 180) + entre(-35, 35)) * Math.PI / 180, Rt * entre(0.7, 1.1), r0, 0);
   }
 }
 
@@ -174,7 +183,7 @@ function pasoRaices(c) {
 function pasoTentaculos(c) {
   const { M, N, H, E, Rt, ks, poner } = c;
   for (let g = 0; g < N.tentaculos; g++) {
-    const ang = c.tomarHueco(32, 0, 360, g === 0);
+    const ang = c.tomarHueco(32, 0, 360, g === 0, c.lejos(Rt - 2.4 * ks, 2.6 * ks));
     if (ang === null) break;
     const [x, y] = c.enBorde(ang, Rt - 2.4 * ks);
     const n = g === 0 ? Math.min(3, 1 + N.tentaculos) : entero(1, 2);
@@ -198,7 +207,7 @@ function pasoTentaculos(c) {
         u += Math.cos(th) * 0.5; z += Math.sin(th) * 0.5;
       }
       const t1 = M.union(bolas).add(M.union(ventosas))
-        .rotate([0, 0, ang + 180 + entre(-50, 50)])
+        .rotate([0, 0, ang + (c.sitio ? (i % 2 ? 90 : -90) + entre(-25, 25) : 180 + entre(-50, 50))])   // (con figura, se enroscan a los lados)
         .translate([x + entre(-1, 1) * ks, y + entre(-1, 1) * ks, H - E]);
       poner('tentaculo', t1);
     }
@@ -216,9 +225,10 @@ function pasoTentaculos(c) {
 function pasoCalaveras(c) {
   const { M, N, H, S, Rt, mm, poner } = c;
   for (let i = 0; i < N.calavera; i++) {
-    const ang = c.tomarHueco(25, 180, 360, true);          // delante, donde se vean
+    const tam = 0.2 * mm;
+    const ang = c.tomarHueco(25, 180, 360, true, c.lejos(Rt - tam, tam * 0.6));          // delante, donde se vean
     if (ang === null) break;
-    const tam = 0.2 * mm;                                  // un cráneo mide unos 20 cm
+                                    // un cráneo mide unos 20 cm
     const [x, y] = c.enBorde(ang, Rt - tam * entre(0.8, 1.2));
     const craneo = M.sphere(tam * 0.5, 28).scale([0.82, 1, 0.85]);
     const cara = M.sphere(tam * 0.33, 24).scale([1, 0.8, 1]).translate([0, tam * 0.3, -tam * 0.15]);
@@ -249,7 +259,7 @@ function pasoRocas(c) {
   if (N.rocas <= 0) return;
   const grupos = Math.round([0, 3, 6, 10][N.rocas] * k);
   for (let i = 0; i < grupos; i++) {
-    const ang = c.tomarHueco(22, 0, 360);
+    const ang = c.tomarHueco(22, 0, 360, false, c.lejos(Rt - 1.6 * ks, 1.9 * ks));
     if (ang === null) break;
     const n = entero(1, 3);
     for (let j = 0; j < n; j++) {

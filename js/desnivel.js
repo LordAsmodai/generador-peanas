@@ -32,6 +32,7 @@ function pasoDesnivel(c) {
     });
     c.poner('escalon', peña);
     c.elevarSuelo = false;                                  // el suelo queda debajo; sólo suben los objetos
+    if (c.sitio) c.sitio = { x: cx, y: cy, r: rp * 0.85 };  // la figura va en la cima
     c.alt = (x, y) => {
       if (c.margenAro != null && c.fueraDe(x, y, -c.margenAro)) return 0;   // encima del aro no hay escalón
       const dx = x - cx, dy = y - cy;

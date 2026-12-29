@@ -91,7 +91,10 @@ function pasoAlambre(c) {
     // sitio: tumbado a lo largo del borde, entero dentro de la peana y (con escalones) todo a la misma altura
     let ang, cx, cy, largo, d;
     for (let intento = 0; intento < 14; intento++) {
-      const n0 = c.ocupado.length, nuevo = c.tomarHueco(70, 0, 360, true);
+      const n0 = c.ocupado.length, nuevo = c.tomarHueco(70, 0, 360, true, c.sitio && ((a) => {
+        const t = a * Math.PI / 180, l = c.radioEn(a) * (intento < 6 ? 1.3 : 0.75), e = Math.sqrt(Math.max(0, (c.radioEn(a) - 0.4 - Rc) ** 2 - (l / 2) ** 2));
+        return Math.min(...[-0.45, -0.2, 0, 0.2, 0.45].map(s => c.libreEn(Math.cos(t) * e - Math.sin(t) * s * l, Math.sin(t) * e + Math.cos(t) * s * l, Rc)));
+      }));
       if (nuevo === null) break;
       ang = nuevo;
       const Ra = c.radioEn(ang);

@@ -68,13 +68,13 @@ const COLORES = {
   cuero: 0x7a4a2b, casco: 0x9c2f2a, barro: 0x6b5036, barro_hondo: 0x33251a, blanco: 0xe9e7e0, cruz: 0x2f8f4e, hierro: 0x34363c, naranja: 0xc8651f, oxido: 0x8b5a3a, casco_humanos: 0x9c2f2a, casco_orcos: 0x4f7a34, casco_goblins: 0x3a3550, casco_elfos: 0x2f6fa3, casco_enanos: 0x9a5a22,
   casco_nomuertos: 0x55406b, casco_ratas: 0x7d6a2c, casco_caos: 0x7a1c1c, casco_lagartos: 0x1f8a7d, suelo_chapas: 0x5d6068, suelo_rejilla: 0x5d6068,
   suelo_hexagonos: 0xcfc3a4, suelo_ladrillos: 0x9a4f3c, flor_suelo: 0xc9a43a, marco: 0x6e7078,
-  brasas: 0x7a2e12, cable: 0x2a2b30, laton: 0xc9a043, municion: 0x56613f, poste: 0xff7a1a, sangre: 0x7d1414, linea: 0xf0f0ea, escudo: 0xd8c27a, escudo1: 0x6e5630, escudo2: 0xa8874c, escudo3: 0xe2cc8e,
+  hielo: 0xa9dcf2, bidon: 0x4f7467, brasas: 0x7a2e12, cable: 0x2a2b30, laton: 0xc9a043, municion: 0x56613f, poste: 0xff7a1a, sangre: 0x7d1414, linea: 0xf0f0ea, escudo: 0xd8c27a, escudo1: 0x6e5630, escudo2: 0xa8874c, escudo3: 0xe2cc8e,
   mascota_humanos: 0xc08a55, mascota_orcos: 0x94714e, mascota_goblins: 0x7fa83a, mascota_elfos: 0xe8e0cf, mascota_enanos: 0x80522f, mascota_ratas: 0x8d8078, mascota_caos: 0x6d3a2c, mascota_lagartos: 0xa3ad4c,
   pelo_humanos: 0x5d3c22, pelo_orcos: 0x2b2420, pelo_goblins: 0x4d6b2e, pelo_elfos: 0xb9a673, pelo_enanos: 0xc4662a, pelo_nomuertos: 0x55406b, pelo_ratas: 0xb9aa9c, pelo_caos: 0x201a1c, pelo_lagartos: 0xd9752f,
   ficha: 0x5b4630, ficha_borde: 0xd0a650,
   cera: 0xe2d8bd, llama: 0xffb040, sello: 0x9a1f22, pergamino: 0xd8c49a,
 };
-const BRILLAN = new Set(['lava', 'agua', 'suelo_nieve', 'letras', 'placa', 'llama', 'linea', 'ficha', 'ficha_borde']);   // estos no se oscurecen con el "lavado"
+const BRILLAN = new Set(['lava', 'agua', 'suelo_nieve', 'hielo', 'letras', 'placa', 'llama', 'linea', 'ficha', 'ficha_borde']);   // estos no se oscurecen con el "lavado"
 const GRIS_RESINA = 0x8c849a;
 
 function ajustar() {
@@ -470,14 +470,16 @@ function leerOpciones() {
            letra: $('letra').value, ladoPlaca: $('ladoPlaca').value, marcas: marcas.map(m => ({ ...m })),
            dorsal: $('dorsal').value.replace(/\D/g, '').slice(0, 3), dorsalSitio: $('dorsalSitio').value, agujero: $('agujero').value, simbolo: $('simbolo').value,
            florBaldosas: $('florBaldosas').checked, zona: $('zona').value, zonaFranja: $('zonaFranja').checked, suelo2: $('suelo2').value, franjaTexto: $('franjaTexto').value.trim(),
-           lineas: $('lineas').value, cascoModelo: $('cascoModelo').value, cascoAdorno: $('cascoAdorno').value, lineaCampo: $('lineaCampo').value, cuadros: $('cuadros').checked,
+           lineas: $('lineas').value, cascoModelo: $('cascoModelo').value, cascoAdorno: $('cascoAdorno').value, lineaCampo: $('lineaCampo').value, sitio: $('sitio').checked, cuadros: $('cuadros').checked,
            escudo, escudoSuelo: $('escudoSuelo').checked, medallon: $('medallon').checked, aro: $('aro').value, aroTexto: $('aroTexto').value.trim(),
            adorno1: $('adorno1').value, version1: Number($('version1').value) || 0,
            adorno2: $('adorno2').value, version2: Number($('version2').value) || 0,
            semilla: Math.max(1, Number($('semilla').value) || 1), elementos, ...leerFicha() };
 }
 const ponerNivel = (id, v) => { $('e_' + id).value = v; $('n_' + id).textContent = NIVELES[v]; };
+let sitioDeAntes = false;                // lo abierto es de cuando no se reservaba sitio para la figura
 function ponerOpciones(o) {
+  sitioDeAntes = o.sitio === undefined;
   for (const id of ['tamano', 'escala', 'suelo', 'detalle', 'textura', 'desnivel', 'placa', 'nombre', 'titulo', 'estiloPlaca', 'letra', 'ladoPlaca',
                     'zona', 'suelo2', 'franjaTexto', 'aro', 'aroTexto', 'lineas', 'lineaCampo', 'cascoModelo', 'cascoAdorno'])
     if (o[id] !== undefined) $(id).value = o[id];
@@ -486,7 +488,7 @@ function ponerOpciones(o) {
   if (o.ovalo) $('tamano').value = o.ovalo;
   $('iman').value = o.iman || '0';
   $('zonaFranja').checked = o.zonaFranja !== false;
-  for (const id of ['desgaste', 'hueca', 'tapa', 'florBaldosas', 'medallon', 'cuadros', 'escudoSuelo']) $(id).checked = !!o[id];
+  for (const id of ['sitio', 'desgaste', 'hueca', 'tapa', 'florBaldosas', 'medallon', 'cuadros', 'escudoSuelo']) $(id).checked = !!o[id];
   if (o.escudo?.f || o.escudo?.capas) { $('escudoLista').value = ''; ponerEscudo(o.escudo); }
   $('semilla').value = o.semilla || 1;
   for (const [id] of ELEMENTOS) ponerNivel(id, o.elementos?.[id] ?? 0);
@@ -522,7 +524,7 @@ function actualizarBloqueos() {
 
 const aviso = $('aviso');
 const avisar = (texto) => { const p = document.createElement('div'); p.textContent = 'ℹ️ ' + texto; $('info').appendChild(p); };
-const NOMBRES_AVISO = { barriles: 'todos los barriles', cajas: 'todas las cajas', cofres: 'todos los cofres', lapidas: 'todas las lápidas' };
+const NOMBRES_AVISO = { barriles: 'todos los barriles', cajas: 'todas las cajas', cofres: 'todos los cofres', bidones: 'todos los bidones', tronco: 'el tronco', pico: 'el pico', lapidas: 'todas las lápidas' };
 const OTROS_AVISOS = {
   'destrozos-suelo': 'El cráter, los surcos y las huellas solo se marcan en suelos blandos: elige césped, nieve o roca natural.', 'placa-tapa': 'Con "solo tapa" no se pone la placa con nombre: hazla suelta.', 'sin-nombre': 'Escribe un nombre para la placa.',
   'escudo-falta': 'Para poner tu escudo, elige primero una imagen en «Mi escudo».' };
@@ -574,6 +576,7 @@ function aplicarAmbiente(nombre) {
   const a = AMBIENTES[nombre];
   if (!a) return;
   $('suelo').value = a.suelo; $('textura').value = a.textura;
+  if (sitioDeAntes) { $('sitio').checked = true; sitioDeAntes = false; }      // ambiente nuevo: ya con su sitio
   // las opciones de templo vuelven a como salen de fábrica, salvo las que pida el ambiente
   for (const [id, v] of Object.entries({ florBaldosas: false, zona: 'no', zonaFranja: true, medallon: false, aro: 'no', lineas: 'no', lineaCampo: 'no', cuadros: false, ...a.o })) {
     if ($(id).type === 'checkbox') $(id).checked = v; else $(id).value = v;
@@ -599,18 +602,14 @@ document.querySelectorAll('.opc select, .opc input').forEach(el => el.addEventLi
 $('otra').onclick = () => { $('semilla').value = Math.floor(Math.random() * 99999) + 1; pedirPeana(); };
 $('sorpresa').onclick = () => {
   if (pieza !== 'peana') { fichaAlAzar(); return; }
-  const r = Math.random;
-  // parte de un ambiente al azar y lo varía un poco, para que quede con sentido
-  const nombres = Object.keys(AMBIENTES).filter(n => !GENEROS[genero] || GENEROS[genero].amb.includes(n)), nombre = nombres[Math.floor(r() * nombres.length)];
+  // un ambiente distinto del que hay, con alguna variación que le pegue (catalogo.js)
+  const nombres = Object.keys(AMBIENTES).filter(n => n !== $('ambiente').value && (!GENEROS[genero] || GENEROS[genero].amb.includes(n)));
+  const nombre = nombres[Math.floor(Math.random() * nombres.length)], d = disenoAlAzar(nombre, leerOpciones().tamano);
   aplicarAmbiente(nombre);
-  for (const [id] of ELEMENTOS) {
-    const v = Number($('e_' + id).value);
-    if (r() < 0.25) ponerNivel(id, Math.max(0, Math.min(3, v + (r() < 0.5 ? 1 : -1))));
-  }
-  if (r() < 0.4) $('textura').value = ['lisa', 'rugosa', 'picada', 'estratos', 'erosionada'][Math.floor(r() * 5)];
-  $('desnivel').value = r() < 0.3 ? ['roca', 'escalon', 'escalones'][Math.floor(r() * 3)] : 'no';
+  for (const [id] of ELEMENTOS) ponerNivel(id, d.e[id] ?? 0);
+  $('textura').value = d.textura; $('desnivel').value = d.desnivel;
   $('ambiente').value = nombre;
-  $('semilla').value = Math.floor(r() * 99999) + 1;
+  $('semilla').value = Math.floor(Math.random() * 99999) + 1;
   actualizarBloqueos(); aplicarGenero();
   pedirPeana();
 };
@@ -747,7 +746,7 @@ function enlaceDe(op) {
     op = { ...Object.fromEntries(Object.entries(op).filter(([k]) => k === 'pieza' || /^f[A-Z]/.test(k))), escudo: usa ? op.escudo : null, elementos: INICIALES.elementos };
   } else   if (op.escudo && !op.escudoSuelo && op.simbolo !== 'escudo' && !op.marcas.some(m => m.tipo === 'escudo')) op = { ...op, escudo: null };   // cargado pero sin usar: no alarga el enlace
   if (!esFicha(op)) op = Object.fromEntries(Object.entries(op).filter(([k]) => !/^f[A-Z]/.test(k)));     // y de una peana, nada de fichas
-  for (const [k, v] of Object.entries(op)) if (k !== 'elementos' && (JSON.stringify(v) !== JSON.stringify(INICIALES[k]) || (k === 'nombre' && op.placa !== 'no'))) d[k] = v;
+  for (const [k, v] of Object.entries(op)) if (k !== 'elementos' && (JSON.stringify(v) !== JSON.stringify(INICIALES[k]) || (k === 'nombre' && op.placa !== 'no') || k === 'sitio')) d[k] = v;
   for (const [k, v] of Object.entries(op.elementos)) if (v !== INICIALES.elementos[k]) e[k] = v;
   if (Object.keys(e).length) d.elementos = e;
   const aqui = location.hostname.endsWith('github.io') ? location.origin + location.pathname : WEB_PUBLICA;
@@ -761,7 +760,8 @@ function ponerDiseno(texto) {
   const d = JSON.parse(deTexto64(m[1]));
   // los enlaces de antes no decían el nombre si era el de ejemplo, que entonces era otro
   if (d.placa && d.nombre === undefined) d.nombre = 'Grimgor';
-  ponerOpciones({ ...INICIALES, ...d, elementos: { ...INICIALES.elementos, ...d.elementos } });
+  // (ni reservaban sitio para la figura: sin él, salen igual que cuando se pidieron)
+  ponerOpciones({ ...INICIALES, ...d, sitio: d.sitio, elementos: { ...INICIALES.elementos, ...d.elementos } });
   return true;
 }
 function abrirEnlace() {

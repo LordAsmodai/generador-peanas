@@ -37,18 +37,34 @@ function crearContexto(op, wasm) {
   c.avisos = [];                                 // cosas que no han cabido, para decírselo al usuario
   // Barriles, cajas y cofres a escala real ocupan mucho: cuántos caben sin quitarle sitio a la figura
   c.cupo = op.tamano <= 32 ? 2 : op.tamano <= 40 ? 3 : 5;
+  // Sitio para la figura: un círculo delante del centro donde no se pone nada que estorbe (op.sitio;
+  // los diseños de antes no lo llevan y salen como salían). Lo alto se va al fondo y a los lados
+  const rs = Math.min(0.5 * c.Req, 0.6 * c.ty);
+  c.sitio = op.sitio ? { x: 0, y: -(c.ty - rs) * (op.tamano <= 34 ? 0.85 : op.tamano <= 42 ? 0.6 : 0.4), r: rs } : null;
   c.alt = null;                                  // altura extra del terreno (desniveles)
   c.elevarSuelo = true;
   c.hueco = null;                                // huecos del suelo (charco, rejilla...)
   c.fuera = [];                                  // piezas por fuera del borde (placa con nombre): no se recortan
   c.tipoSuelo = 'suelo_' + op.suelo;
-  const { Rt, semR, finoTex } = c;
+  const { Rt, semR, finoTex, H } = c;
 
+  // ¿cuántos mm quedan entre la figura y algo de radio "radio" puesto en (x, y)? (negativo: estorba)
+  c.libreEn = (x, y, radio) => Math.hypot(x - c.sitio.x, y - c.sitio.y) - radio - c.sitio.r;
+  // lo mismo según el ángulo, para tomarHueco (sin sitio reservado no hace falta)
+  c.lejos = (dist, radio) => c.sitio && ((ang) => c.libreEn(...c.enBorde(ang, dist), radio));
+  // cosas menudas (piedras, matas, huesos...) que han caído donde va la figura y levantan más de 1 mm: no se ponen
+  c.estorba = (m) => {
+    if (!c.sitio) return false;
+    const b = m.boundingBox(), { x, y, r } = c.sitio;
+    if (b.max[2] < H + c.altoSuelo + 1 || Math.hypot(b.max[0] - b.min[0], b.max[1] - b.min[1]) > 5.5) return false;
+    return Math.hypot(Math.max(b.min[0] - x, 0, x - b.max[0]), Math.max(b.min[1] - y, 0, y - b.max[1])) < r;
+  };
   // Cada pieza se guarda con su "tipo" para poder pintarla en la vista pintada.
   // Si hay desnivel, la pieza sube a la altura del terreno donde cae su centro.
   c.grupos = {};
   c.poner = (tipo, m) => {
     const esSuelo = tipo.startsWith('suelo_') || tipo === 'metal';
+    if (!esSuelo && !FIJOS.has(tipo) && c.estorba(m)) return;
     if (c.alt && !FIJOS.has(tipo) && (c.elevarSuelo || !esSuelo)) {
       // una losa partida en dos por un hueco: cada trozo sube según su sitio (pueden caer en escalones distintos)
       if (esSuelo) {
@@ -148,7 +164,21 @@ function crearContexto(op, wasm) {
 
   // --- Reparto de huecos alrededor del borde (en grados, 90 = fondo) ---
   c.ocupado = [];
-  c.tomarHueco = (ancho, desde = 0, hasta = 360, forzar = false) => {
+  // "lejos(ang)" (con sitio para la figura): mm libres hasta ella; no vale un hueco que la pise
+  c.tomarHueco = (ancho, desde = 0, hasta = 360, forzar = false, lejos = null) => {
+    if (lejos) {
+      const aire = (a) => Math.min(99, ...c.ocupado.map(([b, w]) => Math.abs(((a - b + 540) % 360) - 180) - (ancho + w) / 2));
+      const prueba = [];
+      for (let i = 0; i < 40; i++) prueba.push(entre(desde, hasta));
+      const giro = entre(0, 4);
+      for (let a = 0; a < 360; a += 4) prueba.push(a + giro);            // y si no, en toda la vuelta
+      let bien = prueba.find(a => aire(a) > 0 && lejos(a) >= 0);
+      if (bien === undefined && forzar)                                   // obligado: donde menos moleste
+        bien = prueba.reduce((m, a) => { const v = Math.min(0, lejos(a)) + Math.min(0, aire(a)) * 0.12; return v > m[1] + 1e-6 ? [a, v] : m; }, [90, -1e9])[0];
+      if (bien === undefined) return null;
+      c.ocupado.push([bien, ancho]);
+      return bien;
+    }
     for (let intento = 0; intento < 60; intento++) {
       const a = entre(desde, hasta);
       const libre = c.ocupado.every(([b, w]) => {

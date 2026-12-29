@@ -20,6 +20,7 @@ const MARCABLES = [
   ['pelota', 'Pelota con pinchos'], ['casco', 'Casco'], ['guante', 'Guante'], ['hombrera', 'Hombreras'],
   ['bomba', 'Bomba'], ['motosierra', 'Motosierra'], ['puno', 'Puño americano'], ['cepo', 'Cepo'],
   ['bota', 'Bota perdida'], ['jarra', 'Jarra de cerveza'], ['botiquin', 'Botiquín'], ['silbato', 'Silbato'],
+  ['tronco', 'Tronco caído'], ['hielo', 'Hielo'], ['pico', 'Pico de minero'], ['bidon', 'Bidón de metal'],
   ['banderin', 'Banderín del equipo'], ['trofeo', 'Trofeo'],
   ['crater', 'Cráter'], ['surcos', 'Surcos de placaje'], ['huellas', 'Huellas de botas'],   // estos tres, en destrozos.js
   ['lineaV', 'Línea del campo ↕ (de delante a atrás)'], ['lineaH', 'Línea del campo ↔ (de lado a lado)'],
@@ -54,7 +55,7 @@ function pasoMarcas(c) {
     armas: pasoArmas, barriles: pasoBarriles, cajas: pasoCajas, cofre: pasoCofres, muro: pasoMuro,
     emblema: pasoEmblema, sello: pasoSellos, velas: pasoVelas,
     hoguera: pasoHoguera, cadenas: pasoCadenas, libros: pasoLibros, huesos: pasoHuesos, casquillos: pasoCasquillos,
-    municion: pasoMunicion, poste: pasoPoste, dientes: pasoDientes,
+    tronco: pasoTronco, hielo: pasoHielo, pico: pasoPico, bidon: pasoBidon, municion: pasoMunicion, poste: pasoPoste, dientes: pasoDientes,
     pelota: pasoDeporte, casco: pasoDeporte, guante: pasoDeporte, hombrera: pasoDeporte,
     bomba: pasoDeporte, motosierra: pasoDeporte, puno: pasoDeporte, cepo: pasoDeporte,
     bota: pasoDeporte, jarra: pasoDeporte, botiquin: pasoDeporte, silbato: pasoDeporte, banderin: pasoDeporte, trofeo: pasoDeporte,
@@ -68,6 +69,7 @@ function pasoMarcas(c) {
     const sub = Object.create(c);
     sub.poner = sub.ponerFijo = (tipo, pieza) => piezas.push([tipo, pieza]);
     sub.ponerJuntas = (lista) => piezas.push(...lista);      // (las armas y los cofres se ponen así)
+    sub.sitio = null;                                      // donde se marca, ahí va
     sub.ocupado = [];
     sub.avisos = [];
     sub.cupo = 9;
