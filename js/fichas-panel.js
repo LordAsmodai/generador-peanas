@@ -38,7 +38,7 @@ function aplicarPieza() {
   const ficha = pieza !== 'peana', op = leerFicha();
   for (const b of document.querySelectorAll('#piezas button')) b.classList.toggle('activo', b.dataset.p === pieza);
   $('opciones').hidden = $('mas').hidden = $('generos').hidden = $('otra').hidden = ficha;
-  $('opcionesFicha').hidden = !ficha;
+  $('opcionesFicha').hidden = !ficha; $('equipoBloque').hidden = ficha;
   if (ficha && marcando) modoMarcar(false);
   for (const el of document.querySelectorAll('#opcionesFicha [data-p]')) el.hidden = !el.dataset.p.split(' ').includes(pieza);
   $('voltear').hidden = pieza !== 'moneda';

@@ -51,21 +51,35 @@ function nombrePieza({ clase, tam, tipo }) {
   return clase === 'placa' ? `placa suelta para ${t}` : clase === 'tapa' ? `solo tapa ${TIPOS_PRECIO[tipo]} de ${t}` : `${TIPOS_PRECIO[tipo]} de ${t}`;
 }
 // Devuelve { lineas: [[texto, céntimos]], total }
+// "conEscudo": cuántos escudos distintos lleva (o sí/no). Cada pieza puede decir su hueco de imán (z.iman)
 function calcularPedido(piezas, iman, conEscudo) {
   const n = piezas.length, p = precios, lineas = [], grupos = new Map();
   for (const z of piezas) { const k = z.clase === 'placa' ? 'placa|' + z.tam : [z.clase, z.tam, z.tipo].join('|'), g = grupos.get(k); if (g) g.cuantas++; else grupos.set(k, { z, cuantas: 1 }); }
   let total = 0;
   const suma = (texto, c) => { lineas.push([texto, c]); total += c; };
   for (const { z, cuantas } of grupos.values()) { const uno = precioPieza(z); suma(`${cuantas} × ${nombrePieza(z)} (${euros(uno)})`, uno * cuantas); }
-  const pack = PACKS.find(k => (!k.escudo || conEscudo) && k.piezas.length === grupos.size && k.piezas.every(([c, ...z]) => grupos.get(z.join('|'))?.cuantas === c)
-    && !(conEscudo && !k.escudo && PACKS.some(o => o.escudo && String(o.piezas) === String(k.piezas))));
-  const conDescuento = n >= p.desde && p.descuento > 0 ? Math.round(total * p.descuento / 100) : 0;
-  const delPack = pack && cent(p.packs[pack.id]) - (pack.escudo ? cent(p.escudo) : 0);      // el escudo se suma más abajo
-  if (pack && delPack < total - conDescuento) suma(`Pack ${pack.nombre}`, delPack - total);
-  else if (conDescuento) suma(`Descuento del ${p.descuento} %`, -conDescuento);
-  const peanas = piezas.filter(z => z.clase === 'peana').length;      // las tapas y las placas no llevan hueco
-  if (iman && peanas) suma(`Hueco para imán de ${iman.replace('x', ' × ')} mm (el imán no va incluido)`, cent(p.hueco) * peanas);
-  if (conEscudo) suma('Escudo propio', cent(p.escudo));
+  const dto = (c, cuantas) => cuantas >= p.desde && p.descuento > 0 ? Math.round(c * p.descuento / 100) : 0;
+  // Packs: cada grupo que lleve justo lo de un pack puede ir a su precio, y el resto con su descuento si
+  // le toca; o el descuento a todo. Sale lo más barato para el cliente
+  const ahorros = [];
+  let resto = total, nResto = n;
+  for (const [clave, { z, cuantas }] of grupos) {
+    const lleva = PACKS.filter(k => k.piezas.length === 1 && k.piezas[0][0] === cuantas && k.piezas[0].slice(1).join('|') === clave);
+    const pack = lleva.find(k => k.escudo && conEscudo && !ahorros.some(a => a[2])) ?? lleva.find(k => !k.escudo);
+    if (!pack) continue;
+    const suelto = precioPieza(z) * cuantas, ahorro = suelto - (cent(p.packs[pack.id]) - (pack.escudo ? cent(p.escudo) : 0));      // el escudo se suma más abajo
+    if (ahorro > dto(suelto, cuantas)) { ahorros.push([`Pack ${pack.nombre}`, ahorro, !!pack.escudo]); resto -= suelto; nResto -= cuantas; }
+  }
+  const conPacks = ahorros.reduce((s, a) => s + a[1], 0) + dto(resto, nResto), aTodo = dto(total, n);
+  if (ahorros.length && conPacks > aTodo) {
+    const queda = dto(resto, nResto);
+    for (const [nombre, a] of ahorros) suma(nombre, -a);
+    if (queda) suma(`Descuento del ${p.descuento} % en el resto`, -queda);
+  } else if (aTodo) suma(`Descuento del ${p.descuento} %`, -aTodo);
+  const imanes = new Map();
+  for (const z of piezas) { const i = z.iman ?? iman; if (i && z.clase === 'peana') imanes.set(i, (imanes.get(i) || 0) + 1); }      // las tapas y las placas no llevan hueco
+  for (const [i, cuantas] of imanes) suma(`Hueco para imán de ${i.replace('x', ' × ')} mm (el imán no va incluido)`, cent(p.hueco) * cuantas);
+  if (conEscudo) suma(conEscudo > 1 ? `${conEscudo} escudos propios` : 'Escudo propio', cent(p.escudo) * Number(conEscudo));
   return { lineas, total };
 }
 const PARA_QUIEN = {};           // ejemplos de para quién es cada pack

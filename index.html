@@ -121,6 +121,15 @@
     <label class="fila" title="Número del jugador">Número <input id="dorsal" inputmode="numeric" maxlength="3" placeholder="(sin número)" autocomplete="off"></label>
   </div>
 
+  <details id="equipoBloque" class="grupo suelto">
+    <summary>📋 ¿Un equipo entero? Escribe la lista</summary>
+    <textarea id="equipoLista" rows="5" spellcheck="false" aria-label="Lista de jugadores" placeholder="Un jugador por línea:&#10;1 Brugo&#10;2 Rurik, Lanzador&#10;12 Grug, Ogro, 50mm&#10;(con tamaño, va en esa peana)"></textarea>
+    <div id="equipoJugadores"></div>
+    <div class="info" id="equipoInfo" role="status"></div>
+    <label class="fila">Todas con la misma decoración <input id="equipoIgual" type="checkbox"></label>
+    <button id="equipoAnadir" class="ancho">🛒 Añadir a la cesta</button>
+  </details>
+
   <div id="opcionesFicha" hidden>
     <label class="fila" hidden title="Rellena el texto y el dibujo; luego cambia lo que quieras">Idea para empezar
       <select id="fPlantilla"><option value="">— elegir —</option></select>
@@ -394,8 +403,27 @@
       <span><small>Precio orientativo</small><span id="barraCuantas"></span></span>
       <strong id="barraTotal"></strong>
     </button>
+    <button id="anadir" title="Guarda este diseño en la cesta para pedir varios juntos">➕ Añadir</button>
+    <button id="cestaVer" class="principal" hidden title="Ver lo que llevas y pedirlo todo junto">🛒 Cesta</button>
     <button id="pedir" class="principal" hidden title="Abre WhatsApp con el pedido ya escrito: solo tienes que elegir a quién mandarlo">💬 Pedir</button>
   </div>
+  <dialog id="cesta" aria-labelledby="cestaTitulo">
+    <div class="cestaCab"><h2 id="cestaTitulo">Mi cesta</h2><button id="cestaCerrar" aria-label="Cerrar">✕</button></div>
+    <p id="cestaVacia" class="info">Todavía no hay nada. Diseña una peana y pulsa «➕ Añadir».</p>
+    <ul id="cestaLista"></ul>
+    <div id="cestaPie">
+      <div id="cestaDetalle"></div>
+      <div class="precioFila total"><span>Precio orientativo</span><span id="cestaTotal" role="status"></span></div>
+      <div class="info">Entrega en mano. El precio definitivo te lo confirmo al recibir el pedido.</div>
+      <label id="cestaNotaFila">¿Algo más que quieras decirme? <textarea id="cestaNota" rows="2" maxlength="300"></textarea></label>
+      <button id="cestaPedir" class="principal" title="Abre WhatsApp con el pedido ya escrito: solo tienes que elegir a quién mandarlo">💬 Pedir todo por WhatsApp</button>
+      <button id="cestaCopiar">📋 Copiar el pedido</button>
+      <button id="cestaPasar">🛒 Pasarlo a mi cesta</button>
+      <textarea id="cestaTexto" rows="5" readonly hidden aria-label="Texto del pedido"></textarea>
+      <button id="cestaVaciar">Vaciar</button>
+    </div>
+    <button id="cestaSeguir">Seguir diseñando</button>
+  </dialog>
   <div class="aviso" id="aviso"><span>Cargando…</span></div>
 </main>
 
@@ -432,6 +460,7 @@
 <script src="fuentes/droid-serif-bold.js"></script>
 <script src="fuentes/privadas/indice.js" onerror="this.remove()"></script>
 <script src="js/precios.js"></script>
+<script src="js/cesta.js"></script>
 <script type="module">
 // Las librerías de internet se cargan aquí y se dejan a mano para app.js
 import * as THREE from 'three';

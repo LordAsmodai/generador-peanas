@@ -739,7 +739,9 @@ prepararFichas();
 const INICIALES = { ...leerOpciones(), escudo: null };   // como sale la app al abrirla (sin el escudo que recuerde este navegador)
 const aTexto64 = (s) => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const deTexto64 = (s) => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (ch) => ch.charCodeAt(0)));
-function enlaceDe(op) {
+const webPropia = () => location.hostname.endsWith('github.io') ? location.origin + location.pathname : WEB_PUBLICA;
+// El diseño corto: solo lo que cambia respecto a como sale la app al abrirla
+function disenoCorto(op) {
   const d = {}, e = {};
   if (esFicha(op)) {                 // de una ficha, solo lo suyo
     const usa = fichaUsaEscudo(op);
@@ -749,22 +751,30 @@ function enlaceDe(op) {
   for (const [k, v] of Object.entries(op)) if (k !== 'elementos' && (JSON.stringify(v) !== JSON.stringify(INICIALES[k]) || (k === 'nombre' && op.placa !== 'no') || k === 'sitio')) d[k] = v;
   for (const [k, v] of Object.entries(op.elementos)) if (v !== INICIALES.elementos[k]) e[k] = v;
   if (Object.keys(e).length) d.elementos = e;
-  const aqui = location.hostname.endsWith('github.io') ? location.origin + location.pathname : WEB_PUBLICA;
-  return aqui + '#d=' + aTexto64(JSON.stringify(d));
+  return d;
 }
+// Y al revés: todas las opciones a partir del corto
+function disenoEntero(d) {
+  d = { ...d };
+  // los enlaces de antes no decían el nombre si era el de ejemplo, que entonces era otro
+  if (d.placa && d.nombre === undefined) d.nombre = 'Grimgor';
+  // (ni reservaban sitio para la figura: sin él, salen igual que cuando se pidieron)
+  const op = { ...INICIALES, ...d, sitio: d.sitio, elementos: { ...INICIALES.elementos, ...d.elementos } };
+  if (!LETRAS_PLACA[op.letra]) op.letra = 'sans';            // una letra que en esta copia no está
+  if (!LETRAS_PLACA[op.fLetra]) op.fLetra = 'sans';
+  return op;
+}
+const enlaceDe = (op) => webPropia() + '#d=' + aTexto64(JSON.stringify(disenoCorto(op)));
 // Pone el diseño de un enlace; "texto" puede ser el enlace solo o el mensaje entero donde venga.
 // Devuelve false si ahí no hay ningún diseño
 function ponerDiseno(texto) {
   const m = texto.match(/#d=([\w-]+)/);
   if (!m) return false;
-  const d = JSON.parse(deTexto64(m[1]));
-  // los enlaces de antes no decían el nombre si era el de ejemplo, que entonces era otro
-  if (d.placa && d.nombre === undefined) d.nombre = 'Grimgor';
-  // (ni reservaban sitio para la figura: sin él, salen igual que cuando se pidieron)
-  ponerOpciones({ ...INICIALES, ...d, sitio: d.sitio, elementos: { ...INICIALES.elementos, ...d.elementos } });
+  ponerOpciones(disenoEntero(JSON.parse(deTexto64(m[1]))));
   return true;
 }
 function abrirEnlace() {
+  if (location.hash.startsWith('#p=')) { abrirPedidoDeEnlace(location.hash); history.replaceState(null, '', location.pathname + location.search); return; }
   try {
     if (!ponerDiseno(location.hash)) return;
   } catch (e) {
@@ -781,7 +791,7 @@ async function copiarEnlace(boton, hecho, ms, mensaje) {
 }
 $('compartir').onclick = () => copiarEnlace($('compartir'), '✅ Copiado', 2500);
 // En la web pública no se descarga el modelo: en su lugar, el diseño se envía al dueño del taller
-$('enviar').hidden = $('pedir').hidden = !!window.TALLER;
+$('enviar').hidden = !!window.TALLER;
 $('enviar').onclick = () => copiarEnlace($('enviar'), '✅ Copiado: pégalo en un mensaje y mándamelo', 6000, mensajePedido);
 // WhatsApp con el mensaje escrito y sin número: el cliente elige el contacto. Un enlace muy largo
 // (con escudo propio) puede no abrirse bien: entonces se copia para pegarlo a mano
@@ -793,6 +803,7 @@ $('pedir').onclick = () => {
 };
 $('enlace').addEventListener('focus', () => $('enlace').select());
 
+iniciarCesta();
 abrirEnlace();
 ajustar();
 actualizarBloqueos();
