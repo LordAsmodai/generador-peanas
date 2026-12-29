@@ -6,93 +6,6 @@
 
 const $ = (id) => document.getElementById(id);
 
-// Elementos que se pueden elegir (nombre en pantalla y valor inicial)
-const ELEMENTOS = [
-  ['rocas',      'Rocas',             2],
-  ['cristales',  'Cristales',         1],
-  ['setas',      'Setas',             0],
-  ['raices',     'Raíces',            0],
-  ['tentaculos', 'Tentáculos',        0],
-  ['calavera',   'Calaveras',         0],
-  ['columna',    'Columna rota',      0],
-  ['charco',     'Charco',            1],
-  ['pared',      'Pared de cueva',    0],
-  ['hierba',     'Hierba alta',       0],
-  ['muro',       'Muro de ladrillo',  0],
-  ['escombros',  'Escombros',         0],
-  ['lapidas',    'Lápidas',           0],
-  ['armas',      'Armas clavadas',    0],
-  ['railes',     'Raíles de mina',    0],
-  ['barriles',   'Barriles',          0],
-  ['cajas',      'Cajas',             0],
-  ['cofre',      'Cofres',            0],
-  ['emblema',    'Losa con flor de lis', 0],
-  ['sello',      'Sellos de cera',    0],
-  ['velas',      'Velas',             0],
-  ['hoguera',    'Hoguera',           0],
-  ['cadenas',    'Cadenas',           0],
-  ['libros',     'Libros',            0],
-  ['huesos',     'Huesos',            0],
-  ['cables',     'Cables',            0],
-  ['casquillos', 'Casquillos',        0],
-  ['municion',   'Caja de munición',  0],
-  ['alambre',    'Alambre de espino', 0],
-  ['pelota',     'Pelota con pinchos', 0],
-  ['casco',      'Casco',             0],
-  ['guante',     'Guante',            0],
-  ['hombrera',   'Hombreras',         0],
-  ['bomba',      'Bomba',             0],
-  ['motosierra', 'Motosierra',        0],
-  ['puno',       'Puño americano',    0],
-  ['cepo',       'Cepo',              0],
-  ['bota',       'Bota perdida',      0],
-  ['jarra',      'Jarra de cerveza',  0],
-  ['botiquin',   'Botiquín',          0],
-  ['silbato',    'Silbato',           0],
-  ['banderin',   'Banderín del equipo', 0],
-  ['trofeo',     'Trofeo',            0],
-  ['poste',      'Poste de anotación', 0],
-  ['dientes',    'Dientes',           0],
-  ['crater',     'Cráter',            0],
-  ['surcos',     'Surcos de placaje', 0],
-  ['huellas',    'Huellas de botas',  0],
-];
-
-// Atajos: cada ambiente pone suelo, textura y elementos de golpe
-const AMBIENTES = {
-  mazmorra:   { suelo: 'losas',  textura: 'rugosa',     e: { rocas: 1, calavera: 2, columna: 1, muro: 1, escombros: 1 } },
-  cueva:      { suelo: 'roca',   textura: 'estratos',   e: { rocas: 3, cristales: 2, setas: 1, pared: 2, charco: 1 } },
-  volcan:     { suelo: 'lava',   textura: 'erosionada', e: { rocas: 2, calavera: 1, charco: 2 } },
-  bosque:     { suelo: 'cesped', textura: 'rugosa',     e: { rocas: 1, setas: 2, raices: 2, hierba: 3 } },
-  ciudad:     { suelo: 'ciudad', textura: 'rugosa',     e: { muro: 2, escombros: 2, barriles: 1, cajas: 1, columna: 1 } },
-  taberna:    { suelo: 'madera', textura: 'lisa',       e: { barriles: 1, cajas: 3 } },
-  tundra:     { suelo: 'nieve',  textura: 'rugosa',     e: { rocas: 2, cristales: 1 } },
-  cementerio: { suelo: 'tierra', textura: 'rugosa',     e: { lapidas: 2, hierba: 2, calavera: 1, rocas: 1 } },
-  mina:       { suelo: 'roca',   textura: 'estratos',   e: { railes: 2, rocas: 2, cajas: 1, escombros: 1 } },
-  batalla:    { suelo: 'tierra', textura: 'erosionada', e: { armas: 3, calavera: 2, escombros: 1, rocas: 1 } },
-  abismo:     { suelo: 'roca',   textura: 'erosionada', e: { tentaculos: 2, rocas: 2, cristales: 1, charco: 1 } },
-  tesoro:     { suelo: 'losas',  textura: 'picada',     e: { cofre: 2, calavera: 1, columna: 1, rocas: 1 } },
-  templo:     { suelo: 'chapas', textura: 'rugosa',     e: { velas: 1, sello: 1, emblema: 1, calavera: 1, escombros: 1 } },
-  santuario:  { suelo: 'hexagonos', textura: 'lisa',  e: { velas: 1, sello: 1 },
-                o: { florBaldosas: true, zona: 'lado', suelo2: 'ladrillos', franjaTexto: 'PAX', aro: 'no', medallon: false } },
-  calabozo:   { suelo: 'losas',  textura: 'picada',     e: { cadenas: 2, calavera: 2, huesos: 1, escombros: 1, charco: 1 } },
-  campamento: { suelo: 'tierra', textura: 'rugosa',     e: { hoguera: 1, rocas: 1, hierba: 1, barriles: 1 } },
-  biblioteca: { suelo: 'madera', textura: 'lisa',       e: { libros: 2, velas: 1, sello: 1 } },
-  secano:     { suelo: 'tierra', textura: 'erosionada', e: { huesos: 2, calavera: 1, rocas: 1 } },
-  nave:       { suelo: 'chapas', textura: 'lisa',       e: { cables: 2, municion: 1, casquillos: 1, barriles: 1 } },
-  trinchera:  { suelo: 'tierra', textura: 'erosionada', e: { alambre: 1, casquillos: 2, municion: 1, escombros: 1, charco: 1 } },
-  colmena:    { suelo: 'ciudad', textura: 'rugosa',     e: { cables: 1, escombros: 2, muro: 1, casquillos: 1, columna: 1 } },
-  estadio:    { suelo: 'cesped', textura: 'rugosa',     e: { pelota: 1, casco: 1, guante: 1, hierba: 1 }, o: { lineas: 'cruces' } },
-  anotacion:  { suelo: 'cesped', textura: 'rugosa',     e: { poste: 1, pelota: 1, dientes: 1 }, o: { lineas: 'cruces', lineaCampo: 'anotacion' } },
-  cruce:      { suelo: 'cesped', textura: 'rugosa',     e: { casco: 1, dientes: 1, hierba: 1 }, o: { lineas: 'cuadricula' } },
-  banda:      { suelo: 'cesped', textura: 'rugosa',     e: { casco: 1, guante: 1, hierba: 1 }, o: { lineas: 'cruces', lineaCampo: 'banda' } },
-  centro:     { suelo: 'cesped', textura: 'rugosa',     e: { pelota: 1, dientes: 1, hierba: 1 }, o: { lineas: 'cruces', lineaCampo: 'centro' } },
-  barrizal:   { suelo: 'tierra', textura: 'erosionada', e: { charco: 2, dientes: 1, casco: 1 }, o: { lineas: 'cruces' } },
-  helado:     { suelo: 'nieve',  textura: 'rugosa',     e: { pelota: 1, dientes: 1, rocas: 1 }, o: { lineas: 'cruces', lineaCampo: 'zona' } },
-  sucio:      { suelo: 'cesped', textura: 'rugosa',     e: { cepo: 1, bomba: 1, dientes: 1, hierba: 1 }, o: { lineas: 'cruces' } },
-  destrozado: { suelo: 'cesped', textura: 'rugosa',     e: { crater: 2, surcos: 1, huellas: 1, bota: 1 }, o: { lineas: 'cruces' } },
-  campeones:  { suelo: 'cesped', textura: 'rugosa',     e: { trofeo: 1, jarra: 1, huellas: 1, hierba: 1 }, o: { lineas: 'cruces' } },
-};
 const NIVELES = ['no', 'poco', 'medio', 'mucho'];
 
 const cont = $('elementos');
@@ -105,7 +18,7 @@ for (const [id, nombre, ini] of ELEMENTOS) {
 }
 // Al abrir, todo como viene de fábrica (al recargar, el navegador a veces recuerda a medias lo de la
 // última vez; y el enlace para compartir necesita saber cómo sale la app de fábrica)
-for (const el of document.querySelectorAll('#opciones select, #opciones input')) {
+for (const el of document.querySelectorAll('.opc select, .opc input')) {
   if (el.type === 'checkbox') el.checked = el.defaultChecked;
   else if (el.tagName === 'SELECT') el.value = ([...el.options].find(o => o.defaultSelected) ?? el.options[0])?.value ?? '';
   else el.value = el.defaultValue;
@@ -115,26 +28,42 @@ for (const el of document.querySelectorAll('#opciones select, #opciones input'))
 //  Visor 3D
 // =====================================================================
 const lienzo = $('lienzo');
-const render = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true });
-render.setPixelRatio(window.devicePixelRatio);
+const render = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, alpha: true });   // el fondo lo pone estilos.css
+render.setPixelRatio(Math.min(2, window.devicePixelRatio));
+render.toneMapping = THREE.NeutralToneMapping;
+render.shadowMap.enabled = true; render.shadowMap.type = THREE.PCFShadowMap;
+render.shadowMap.autoUpdate = false;                    // la sombra se calcula solo cuando cambia la pieza
 const escena = new THREE.Scene();
-escena.background = new THREE.Color(0x232227);
 const camara = new THREE.PerspectiveCamera(35, 1, 0.1, 1000);
 const controles = new OrbitControls(camara, lienzo);
 controles.enableDamping = true;
-escena.add(new THREE.HemisphereLight(0xdcd6ff, 0x2a2430, 1.1));
-const sol = new THREE.DirectionalLight(0xffffff, 2.2); sol.position.set(-30, -20, 50); escena.add(sol);
-const contra = new THREE.DirectionalLight(0x9fe8ff, 0.7); contra.position.set(30, 40, 20); escena.add(contra);
+// Como un estudio de fotos: un foco cálido arriba a la izquierda (el que hace sombra), una luz
+// suave por todas partes y otra fría por detrás, que recorta la silueta
+escena.add(new THREE.HemisphereLight(0xf4f1ff, 0x5a5160, 1.7));
+const sol = new THREE.DirectionalLight(0xfff1dc, 3.1); escena.add(sol, sol.target);
+sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); sol.shadow.radius = 4;
+const contra = new THREE.DirectionalLight(0xa9d8ff, 1.3); contra.position.set(35, 30, -45); escena.add(contra);
+// La mesa: solo se ve la sombra que cae en ella
+const mesa = new THREE.Mesh(new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.5 }));
+mesa.receiveShadow = true; mesa.visible = false; escena.add(mesa);     // sale con la primera pieza: antes no hay sombra que pintar
+function ponerSol(R, suelo) {        // R: radio de lo que se ve, para que la sombra salga nítida
+  sol.position.set(-R * 1.55, R * 1.75, R * 0.85);
+  Object.assign(sol.shadow.camera, { left: -R * 1.5, right: R * 1.5, top: R * 1.5, bottom: -R * 1.5, near: 0.1, far: R * 6 });
+  sol.shadow.camera.updateProjectionMatrix(); sol.shadow.normalBias = R / 260;
+  mesa.position.y = suelo; mesa.visible = pieza !== 'moneda';
+  render.shadowMap.needsUpdate = true;
+}
 const material = new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0.0, flatShading: true, vertexColors: true });
+let marcas = [], marcando = false, abajo = null;      // lo de «Marcar sitio»
 let malla = null, mallaActual = null, tiposActuales = {}, tamanoVista = '';
 
 // Colores de la vista pintada (solo para la pantalla)
 const COLORES = {
-  peana: 0x26242b, roca: 0x535061, pared: 0x4f4b5e, columna: 0x8d8790, escalon: 0x6c6676,
+  peana: 0x3b3843, roca: 0x535061, pared: 0x4f4b5e, columna: 0x8d8790, escalon: 0x6c6676,
   cristal: 0x3fd9c4, seta: 0x9b5bbf, raiz: 0x6b4a33, hueso: 0xe4d8bc, agua: 0x2b8d99, tentaculo: 0x8a4f9e,
   suelo_losas: 0x6f6680, suelo_adoquines: 0x6f6680, suelo_tierra: 0x7a6650, suelo_roca: 0x67607a,
   suelo_lava: 0x2e2628, lava: 0xff6a1a, suelo_cesped: 0x4d6b2e, hierba: 0x74a33c,
-  suelo_ciudad: 0x7f7b77, suelo_madera: 0x7b5534, suelo_nieve: 0xe6edf5,
+  suelo_ciudad: 0x7f7b77, suelo_madera: 0x7b5534, suelo_nieve: 0xc9d6e6,
   metal: 0x3c3f44, ladrillo: 0x9a5a45, madera: 0x8a5f37, lapida: 0x8b8695, placa: 0x4a4458, letras: 0xd9b45a, adorno: 0xb98a52,
   cuero: 0x7a4a2b, casco: 0x9c2f2a, barro: 0x6b5036, barro_hondo: 0x33251a, blanco: 0xe9e7e0, cruz: 0x2f8f4e, hierro: 0x34363c, naranja: 0xc8651f, oxido: 0x8b5a3a, casco_humanos: 0x9c2f2a, casco_orcos: 0x4f7a34, casco_goblins: 0x3a3550, casco_elfos: 0x2f6fa3, casco_enanos: 0x9a5a22,
   casco_nomuertos: 0x55406b, casco_ratas: 0x7d6a2c, casco_caos: 0x7a1c1c, casco_lagartos: 0x1f8a7d, suelo_chapas: 0x5d6068, suelo_rejilla: 0x5d6068,
@@ -182,6 +111,7 @@ function colores(mesh, pos) {
 function colocarMalla() {
   if (!malla) return;
   malla.rotation.x = pieza !== 'moneda' ? -Math.PI / 2 : (volteada ? Math.PI : 0) - 0.3;
+  render.shadowMap.needsUpdate = true;
 }
 function mostrar(mesh, tamano, alto = 0) {   // tamano: lo más largo de la peana, en mm; alto: solo en las mascotas
   const n = mesh.numProp, vp = mesh.vertProperties, tv = mesh.triVerts;
@@ -195,18 +125,21 @@ function mostrar(mesh, tamano, alto = 0) {   // tamano: lo más largo de la pean
   geo.computeVertexNormals();
   if (malla) { escena.remove(malla); malla.geometry.dispose(); }
   malla = new THREE.Mesh(geo, material);
+  malla.castShadow = malla.receiveShadow = true;
   colocarMalla();                    // en la impresora Z es "arriba"; en el visor es Y
   escena.add(malla);
+  geo.computeBoundingBox();
+  ponerSol(Math.max(tamano * 0.75, geo.boundingBox.max.z), geo.boundingBox.min.z);
   pintarMarcas();                    // las chinchetas, a la altura de la peana nueva
   const vista = `${pieza} ${tamano}`;
   if (vista !== tamanoVista) {       // recolocar la cámara solo si cambia el tamaño o lo que se hace
     tamanoVista = vista;
-    const dist = Math.max(tamano, alto * 1.15) * 1.8 / Math.min(1, camara.aspect);   // más lejos si la ventana es estrecha
+    const dist = Math.max(tamano, alto * 1.15) * 1.9 / Math.min(1, camara.aspect);   // más lejos si la ventana es estrecha
     if (pieza === 'marcador') camara.position.set(0, alto / 2 + dist * 0.66, dist * 0.66);
     else if (alto) camara.position.set(dist * 0.1, alto / 2 + dist * 0.38, dist * 0.88);  // la mascota, casi de frente
     else if (pieza === 'moneda') camara.position.set(0, dist * 0.17, dist * 1.1);        // la moneda, de frente
     else camara.position.set(0, dist * 0.62, dist * 0.78);
-    controles.target.set(0, alto ? alto * 0.47 : pieza === 'moneda' ? 0 : 3, 0);
+    controles.target.set(0, alto ? alto * 0.47 : pieza === 'moneda' ? 0 : 4, 0);
   }
 }
 
@@ -294,25 +227,6 @@ actualizarAdornos();
 //  ve en el panel (ambientes, suelos, elementos y opciones); lo que ya
 //  está elegido se sigue viendo aunque sea de otro género.
 // =====================================================================
-const GENEROS = {
-  fantasia: {
-    amb: ['mazmorra', 'calabozo', 'cueva', 'volcan', 'bosque', 'campamento', 'ciudad', 'taberna', 'biblioteca', 'tundra', 'cementerio', 'secano', 'mina', 'batalla', 'abismo', 'tesoro'],
-    suelos: ['losas', 'adoquines', 'tierra', 'roca', 'lava', 'cesped', 'ciudad', 'madera', 'nieve', 'hexagonos', 'ladrillos', 'liso'],
-    e: ['rocas', 'cristales', 'setas', 'raices', 'tentaculos', 'calavera', 'columna', 'charco', 'pared', 'hierba', 'muro', 'escombros', 'lapidas',
-        'armas', 'railes', 'barriles', 'cajas', 'cofre', 'velas', 'sello', 'emblema', 'hoguera', 'cadenas', 'libros', 'huesos', 'bomba', 'cepo', 'jarra', 'crater', 'huellas'],
-  },
-  scifi: {
-    amb: ['templo', 'santuario', 'nave', 'trinchera', 'colmena'],
-    suelos: ['chapas', 'rejilla', 'hexagonos', 'ladrillos', 'losas', 'ciudad', 'tierra', 'roca', 'lava', 'nieve', 'liso'],
-    e: ['rocas', 'cristales', 'calavera', 'columna', 'charco', 'muro', 'escombros', 'barriles', 'cajas', 'emblema', 'sello', 'velas',
-        'cables', 'casquillos', 'municion', 'alambre', 'cadenas', 'huesos', 'armas', 'motosierra', 'botiquin', 'crater', 'huellas'],
-  },
-  football: {
-    amb: ['estadio', 'anotacion', 'cruce', 'banda', 'centro', 'barrizal', 'helado', 'sucio', 'destrozado', 'campeones'],
-    suelos: ['cesped', 'tierra', 'nieve', 'losas', 'roca', 'liso'],
-    e: ['pelota', 'casco', 'guante', 'hombrera', 'bomba', 'motosierra', 'puno', 'cepo', 'bota', 'jarra', 'botiquin', 'silbato', 'banderin', 'trofeo', 'crater', 'surcos', 'huellas', 'poste', 'dientes', 'hierba', 'charco', 'rocas', 'calavera', 'escombros', 'huesos'],
-  },
-};
 let genero = 'todo';
 try { genero = localStorage.getItem('peanas-genero') || 'todo'; } catch {}
 if (genero !== 'todo' && !GENEROS[genero]) genero = 'todo';
@@ -324,11 +238,14 @@ function aplicarGenero() {
     for (const o of $(id).options) o.hidden = !!g && !g.suelos.includes(o.value) && o.value !== $(id).value;
   for (const [id] of ELEMENTOS) $('fila_' + id).hidden = !!g && !g.e.includes(id) && $('e_' + id).value === '0';
   // opciones solo de algunos géneros: se esconden si no se están usando
-  for (const fila of document.querySelectorAll('#opciones label[data-genero]')) {
+  for (const fila of document.querySelectorAll('.opc label[data-genero]')) {
     const el = fila.querySelector('input, select');
     const enUso = !el.disabled && (el.type === 'checkbox' ? el.checked : el.value !== 'no');
     fila.hidden = !!g && !fila.dataset.genero.split(' ').includes(genero) && !enUso;
   }
+  // el equipo solo importa si la peana lleva algo de equipo
+  $('cascoModelo').closest('label').hidden = !['casco', 'hombrera', 'banderin'].some(id => $('e_' + id)?.value > 0 || marcas.some(m => m.tipo === id));
+  pintarGaleria();
 }
 for (const b of document.querySelectorAll('#generos button')) b.onclick = () => {
   genero = b.dataset.g;
@@ -593,6 +510,7 @@ function actualizarBloqueos() {
   $('aroTexto').disabled = $('aro').value !== 'texto';
   const sinPlaca = $('placa').value === 'no', soloLetras = $('placa').value === 'canto';
   for (const id of ['nombre', 'ladoPlaca']) $(id).disabled = sinPlaca;
+  $('nombre').closest('label').hidden = sinPlaca;
   const conDorsal = /\d/.test($('dorsal').value);
   $('letra').disabled = sinPlaca && !conDorsal;            // el dorsal también usa la letra elegida
   $('dorsalSitio').disabled = sinPlaca || !conDorsal;       // sin placa, el número va en el canto
@@ -636,7 +554,8 @@ function pedirPeana() {
       if (sinSitio.length) lineas.push(`ℹ️ No caben ${sinSitio.map(a => NOMBRES_AVISO[a]).join(' ni ')} a escala real en una peana de ${enMm(medida(op))}`);
       for (const a of avisos) if (OTROS_AVISOS[a]) lineas.push('ℹ️ ' + OTROS_AVISOS[a]);
       if (op.placa === 'suelta' && !esFicha(op)) lineas.push('Placa suelta: la cara de dentro encaja en el lateral de una peana de ' + enMm(medida(op)));
-      lineas.push(`Resina aprox.: <b>${vol.toFixed(1)} ml</b>`, `Alto total: ${(caja.max[2] - caja.min[2]).toFixed(1)} mm`,
+      lineas.push(`Alto total: ${(caja.max[2] - caja.min[2]).toFixed(1).replace('.', ',')} mm`);
+      if (window.TALLER) lineas.push(`Resina aprox.: <b>${vol.toFixed(1)} ml</b>`,          // esto solo le sirve a quien imprime
         `Triángulos: ${numTri.toLocaleString('es')}`, `Generada en ${((performance.now() - t0) / 1000).toFixed(1)} s`);
       $('info').innerHTML = lineas.join('<br>');
       aviso.style.display = 'none';
@@ -649,6 +568,8 @@ function pedirPeana() {
   }, 120);
 }
 
+// Lo que decide el ambiente (el tamaño, el nombre o el imán no lo cambian)
+const DEL_AMBIENTE = new Set(['suelo', 'textura', 'desnivel', 'florBaldosas', 'zona', 'zonaFranja', 'suelo2', 'franjaTexto', 'medallon', 'aro', 'aroTexto', 'lineas', 'lineaCampo', 'cuadros']);
 function aplicarAmbiente(nombre) {
   const a = AMBIENTES[nombre];
   if (!a) return;
@@ -660,7 +581,7 @@ function aplicarAmbiente(nombre) {
   for (const [id] of ELEMENTOS) ponerNivel(id, a.e[id] ?? 0);
 }
 
-document.querySelectorAll('#opciones select, #opciones input').forEach(el => el.addEventListener('input', () => {
+document.querySelectorAll('.opc select, .opc input').forEach(el => el.addEventListener('input', () => {
   if (el.id.startsWith('escudo') && el.id !== 'escudoSuelo' || el.closest('#escudoColores')) return;   // el escudo va aparte
   if (el.id === 'adorno1' || el.id === 'adorno2') rellenarVersiones(el.id.slice(-1), -1);
   if (el.id === 'estiloPlaca') actualizarAdornos();
@@ -669,7 +590,7 @@ document.querySelectorAll('#opciones select, #opciones input').forEach(el => el.
     for (const [id] of ELEMENTOS) ponerNivel(id, 0);
     $('desnivel').value = 'no';
     $('ambiente').value = '';
-  } else if (el.id !== 'semilla') $('ambiente').value = '';     // si tocas algo a mano, ya es "a tu gusto"
+  } else if (el.id.startsWith('e_') || DEL_AMBIENTE.has(el.id)) $('ambiente').value = '';     // si cambias la decoración, ya es "a tu gusto"
   for (const [id] of ELEMENTOS) $('n_' + id).textContent = NIVELES[$('e_' + id).value];
   actualizarBloqueos();
   aplicarGenero();
@@ -690,6 +611,7 @@ $('sorpresa').onclick = () => {
   $('desnivel').value = r() < 0.3 ? ['roca', 'escalon', 'escalones'][Math.floor(r() * 3)] : 'no';
   $('ambiente').value = nombre;
   $('semilla').value = Math.floor(r() * 99999) + 1;
+  actualizarBloqueos(); aplicarGenero();
   pedirPeana();
 };
 $('pintada').addEventListener('change', () => {   // cambiar la vista no hace falta volver a generar
@@ -700,7 +622,9 @@ $('pintada').addEventListener('change', () => {   // cambiar la vista no hace fa
 //  Marcar sitios: pulsas "Marcar sitio", eliges qué poner y pinchas en la
 //  peana. En el visor sale una chincheta (solo en pantalla, no se imprime).
 // =====================================================================
-let marcas = [], marcando = false, abajo = null;
+// Los mandos de marcar solo salen con «Personalizar más» abierto, o si ya hay marcas
+const verMarcar = () => { document.querySelector('.marcar').hidden = pieza !== 'peana' || !($('mas').open || marcas.length || marcando); };
+$('mas').addEventListener('toggle', verMarcar);
 const rayo = new THREE.Raycaster();
 const grupoMarcas = new THREE.Group();
 grupoMarcas.rotation.x = -Math.PI / 2;            // como la peana: Z arriba
@@ -733,6 +657,7 @@ function pintarMarcas() {
     }
   }
   $('marcaBotones').style.display = marcas.length ? 'flex' : 'none';
+  verMarcar();
   const lista = marcas.map(m => NOMBRE_MARCA[m.tipo] || m.tipo).join(', ');
   $('marcaInfo').textContent = marcando ? `Pincha en la peana donde quieras: ${NOMBRE_MARCA[$('marcaTipo').value]}`
     : marcas.length ? `${marcas.length} marca${marcas.length > 1 ? 's' : ''}: ${lista}` : '';
@@ -822,7 +747,7 @@ function enlaceDe(op) {
     op = { ...Object.fromEntries(Object.entries(op).filter(([k]) => k === 'pieza' || /^f[A-Z]/.test(k))), escudo: usa ? op.escudo : null, elementos: INICIALES.elementos };
   } else   if (op.escudo && !op.escudoSuelo && op.simbolo !== 'escudo' && !op.marcas.some(m => m.tipo === 'escudo')) op = { ...op, escudo: null };   // cargado pero sin usar: no alarga el enlace
   if (!esFicha(op)) op = Object.fromEntries(Object.entries(op).filter(([k]) => !/^f[A-Z]/.test(k)));     // y de una peana, nada de fichas
-  for (const [k, v] of Object.entries(op)) if (k !== 'elementos' && JSON.stringify(v) !== JSON.stringify(INICIALES[k])) d[k] = v;
+  for (const [k, v] of Object.entries(op)) if (k !== 'elementos' && (JSON.stringify(v) !== JSON.stringify(INICIALES[k]) || (k === 'nombre' && op.placa !== 'no'))) d[k] = v;
   for (const [k, v] of Object.entries(op.elementos)) if (v !== INICIALES.elementos[k]) e[k] = v;
   if (Object.keys(e).length) d.elementos = e;
   const aqui = location.hostname.endsWith('github.io') ? location.origin + location.pathname : WEB_PUBLICA;
@@ -834,6 +759,8 @@ function ponerDiseno(texto) {
   const m = texto.match(/#d=([\w-]+)/);
   if (!m) return false;
   const d = JSON.parse(deTexto64(m[1]));
+  // los enlaces de antes no decían el nombre si era el de ejemplo, que entonces era otro
+  if (d.placa && d.nombre === undefined) d.nombre = 'Grimgor';
   ponerOpciones({ ...INICIALES, ...d, elementos: { ...INICIALES.elementos, ...d.elementos } });
   return true;
 }
@@ -849,7 +776,7 @@ async function copiarEnlace(boton, hecho, ms, mensaje) {
   const antes = boton.dataset.texto ??= boton.textContent, enlace = enlaceDe(leerOpciones());
   $('enlace').value = enlace;
   try { await navigator.clipboard.writeText(mensaje ? mensaje(leerOpciones(), enlace) : enlace); boton.textContent = hecho; }
-  catch { $('enlace').scrollIntoView({ block: 'center' }); $('enlace').select(); boton.textContent = '👉 Cópialo de «Compartir este diseño»'; }
+  catch { $('enlace').closest('details').open = true; $('enlace').scrollIntoView({ block: 'center' }); $('enlace').select(); boton.textContent = '👉 Cópialo de «Compartir este diseño»'; }
   setTimeout(() => { boton.textContent = antes; }, ms);
 }
 $('compartir').onclick = () => copiarEnlace($('compartir'), '✅ Copiado', 2500);

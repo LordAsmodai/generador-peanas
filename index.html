@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Generador de peanas</title>
 <meta name="claude:search" content="Generador de peanas para miniaturas de rol y wargames, listo para imprimir en 3D con resina. Eliges ambiente, tamaño, suelo, textura, desnivel y elementos como rocas, cristales, barriles, lápidas o cofres, y ves la peana en 3D. Panel de opciones oscuro a la izquierda y visor 3D giratorio a la derecha.">
+<meta name="description" content="Elige un ambiente, ponle nombre y mira tu peana en 3D. Peanas, monedas, marcadores y mascotas para tus miniaturas.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_ES">
+<meta property="og:title" content="Diseña tu peana en 3D">
+<meta property="og:description" content="Elige un ambiente, ponle nombre y mírala en 3D. Peanas, monedas, marcadores y mascotas para tus miniaturas.">
+<meta property="og:url" content="https://lordasmodai.github.io/generador-peanas/">
+<meta property="og:image" content="https://lordasmodai.github.io/generador-peanas/iconos/compartir.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <link rel="stylesheet" href="estilos.css">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="iconos/favicon.png">
@@ -24,12 +32,15 @@
   <div id="piezas" role="group" aria-label="Qué quieres hacer">
     <button data-p="peana" class="activo">⚫ Peana</button><button data-p="moneda">🪙 Moneda</button><button data-p="marcador">📌 Marcador</button><button data-p="mascota">🐗 Mascota</button>
   </div>
+  <h2 id="galeriaTitulo">Elige un ambiente</h2>
   <div id="generos" role="group" aria-label="Qué tipo de peanas ver">
     <button data-g="todo">Todo</button><button data-g="fantasia">🐉 Fantasía</button><button data-g="scifi">🚀 Sci-fi</button><button data-g="football">🏈 Fantasy football</button>
   </div>
+  <div id="galeria" role="group" aria-labelledby="galeriaTitulo"></div>
+  <button id="verTodos" type="button" class="enlaceBoton"></button>
 
-  <div id="opciones">
-    <label class="fila">Ambiente (atajo)
+  <div id="opciones" class="opc">
+    <label class="fila" hidden>Ambiente (atajo)
       <select id="ambiente">
         <option value="">— elegir —</option>
         <optgroup label="Fantasía" data-genero="fantasia">
@@ -71,8 +82,6 @@
         </optgroup>
       </select>
     </label>
-
-    <h2>Peana</h2>
     <label class="fila">Tamaño
       <select id="tamano">
         <optgroup label="Redondas">
@@ -86,11 +95,66 @@
         </optgroup>
       </select>
     </label>
-    <label class="fila">Escala de tus figuras
-      <select id="escala" title="Tamaño de una persona en tus miniaturas: con esto se calculan barriles, cajas, ladrillos...">
-        <option value="28">28 mm</option><option value="32" selected>32 mm</option><option value="54">54 mm</option>
+    <label class="fila" data-genero="football" title="Qué casco y qué hombreras salen: cada tipo de equipo tiene los suyos (hay que tener «Casco» u «Hombreras» en los elementos o ponerlos con «Marcar sitio»)">Equipo
+      <select id="cascoModelo">
+        <option value="humanos" selected>Humanos (clásico)</option>
+        <option value="orcos">Orcos</option>
+        <option value="goblins">Goblins</option>
+        <option value="elfos">Elfos</option>
+        <option value="enanos">Enanos</option>
+        <option value="nomuertos">No muertos</option>
+        <option value="ratas">Hombres rata</option>
+        <option value="caos">Guerreros del caos</option>
+        <option value="lagartos">Hombres lagarto</option>
+        <option value="azar">Uno al azar</option>
       </select>
     </label>
+    <label class="fila">¿Lleva nombre?
+      <select id="placa">
+        <option value="no" selected>Sin nombre</option>
+        <option value="canto">Letras en el canto</option>
+        <option value="pegada">Placa pegada (una pieza)</option>
+        <option value="suelta">Solo la placa (aparte)</option>
+      </select>
+    </label>
+    <label class="fila">Nombre <input id="nombre" maxlength="24" value="Brugo" autocomplete="off"></label>
+    <label class="fila" title="Número del jugador">Número <input id="dorsal" inputmode="numeric" maxlength="3" placeholder="(sin número)" autocomplete="off"></label>
+  </div>
+
+  <div id="opcionesFicha" hidden>
+    <label class="fila" hidden title="Rellena el texto y el dibujo; luego cambia lo que quieras">Idea para empezar
+      <select id="fPlantilla"><option value="">— elegir —</option></select>
+    </label>
+    <label class="fila" title="Cada equipo tiene su animal y su casco">Equipo <select id="fEquipo"></select></label>
+    <label class="fila">Tamaño
+      <select id="fTam">
+        <option value="25">25 mm</option><option value="28.5">28,5 mm</option><option value="32">32 mm</option><option value="40">40 mm</option><option value="50">50 mm</option>
+      </select>
+    </label>
+    <label class="fila" data-p="moneda marcador"><span data-p="moneda">Dibujo de la cara</span><span data-p="marcador">Qué lleva encima</span> <select id="fCara"></select></label>
+    <label class="fila" data-p="mascota">En el pecho
+      <select id="fPecho"><option value="nada">Nada</option><option value="numero">Número</option><option value="escudo">Mi escudo</option></select>
+    </label>
+    <label class="fila"><span data-p="moneda">Texto de la cara</span><span data-p="marcador mascota">Texto de la base</span> <input id="fTexto" maxlength="30" value="MI EQUIPO" placeholder="(sin texto)" autocomplete="off"></label>
+    <label class="fila" data-p="moneda">Dibujo de la cruz <select id="fCruz"></select></label>
+    <label class="fila" data-p="moneda">Texto de la cruz <input id="fTexto2" maxlength="30" value="TEMPORADA 1" placeholder="(sin texto)" autocomplete="off"></label>
+    <label class="fila" id="filaNumero">Número <input id="fNumero" inputmode="numeric" maxlength="3" value="1" autocomplete="off"></label>
+    <div id="escudoFicha" hidden></div>
+    <label class="fila">Borde
+      <select id="fBorde"><option value="liso">Liso</option><option value="cuentas">Con bolitas</option><option value="estriado">Canto estriado</option></select>
+    </label>
+    <label class="fila">Letra <select id="fLetra"></select></label>
+  </div>
+
+  <div class="botones">
+    <button id="otra" title="Mismo ambiente, distinto reparto">🎲 Otra al azar</button>
+    <button id="sorpresa" title="Elige también el ambiente">✨ Sorpréndeme</button>
+  </div>
+
+  <details id="mas" class="opc">
+    <summary>🔧 Personalizar más</summary>
+    <details class="grupo">
+      <summary>Suelo y desnivel</summary>
     <label class="fila">Suelo
       <select id="suelo">
         <option value="losas" selected>Losas agrietadas</option>
@@ -114,20 +178,6 @@
         <option value="no" selected>No</option>
         <option value="cruces">Cruces en las esquinas</option>
         <option value="cuadricula">Rayas de las casillas</option>
-      </select>
-    </label>
-    <label class="fila" data-genero="football" title="Qué casco y qué hombreras salen: cada tipo de equipo tiene los suyos (hay que tener «Casco» u «Hombreras» en los elementos o ponerlos con «Marcar sitio»)">Equipo (casco, hombreras, banderín)
-      <select id="cascoModelo">
-        <option value="humanos" selected>Humanos (clásico)</option>
-        <option value="orcos">Orcos</option>
-        <option value="goblins">Goblins</option>
-        <option value="elfos">Elfos</option>
-        <option value="enanos">Enanos</option>
-        <option value="nomuertos">No muertos</option>
-        <option value="ratas">Hombres rata</option>
-        <option value="caos">Guerreros del caos</option>
-        <option value="lagartos">Hombres lagarto</option>
-        <option value="azar">Uno al azar</option>
       </select>
     </label>
     <label class="fila" data-genero="football" title="Lo que llevan encima los cascos (hay que tener «Casco» en los elementos o ponerlo con «Marcar sitio»)">Adorno del casco
@@ -195,40 +245,15 @@
       </select>
     </label>
     <label class="fila">Bordes desgastados <input id="desgaste" type="checkbox" checked></label>
-
-    <h2>Impresión</h2>
-    <label class="fila">Imán (debajo)
-      <select id="iman">
-        <option value="0">Sin imán</option><option value="5x2" selected>5 × 2 mm</option>
-        <option value="6x2">6 × 2 mm</option><option value="8x3">8 × 3 mm</option>
-      </select>
-    </label>
-    <label class="fila" title="Vacía por dentro y abierta por debajo. Imprímela inclinada o con soportes">Hueca por debajo (ahorra resina) <input id="hueca" type="checkbox" checked></label>
-    <label class="fila" title="Solo la capa decorada, de 1,2 mm, para pegarla encima de una peana que ya tengas">Solo tapa (para pegar en tu peana) <input id="tapa" type="checkbox"></label>
-    <label class="fila" title="Un taladro donde va el pie, para meter un alambre y que la figura no se despegue. Va en el centro o donde lo marques con «Marcar sitio» → «Agujero para el pie»">Agujero para fijar la figura
-      <select id="agujero">
-        <option value="" selected>Sin agujero</option>
-        <option value="1">Alambre de 1 mm</option><option value="1.5">Alambre de 1,5 mm</option><option value="2">Alambre de 2 mm</option>
-      </select>
-    </label>
-    <label class="fila">Detalle
-      <select id="detalle">
-        <option value="normal" selected>Normal (rápido)</option><option value="alto">Alto (más lento)</option>
-      </select>
-    </label>
-
-    <h2>Nombre y dorsal</h2>
-    <label class="fila">Placa
-      <select id="placa">
-        <option value="no" selected>Sin nombre</option>
-        <option value="canto">Letras en el canto</option>
-        <option value="pegada">Placa pegada (una pieza)</option>
-        <option value="suelta">Solo la placa (aparte)</option>
-      </select>
-    </label>
-    <label class="fila">Nombre <input id="nombre" maxlength="24" value="Grimgor" autocomplete="off"></label>
+    </details>
+    <details class="grupo">
+      <summary>Objetos <small>(0 = no lleva)</small></summary>
+    <div id="elementos"></div>
+    <p class="nota">¿Quieres uno en un sitio concreto? Pulsa «📍 Marcar sitio», encima de la peana.</p>
+    </details>
+    <details class="grupo">
+      <summary>Placa, número y escudo</summary>
     <label class="fila">Título <input id="titulo" maxlength="30" placeholder="(opcional)" autocomplete="off"></label>
-    <label class="fila" title="Número del jugador">Dorsal <input id="dorsal" inputmode="numeric" maxlength="3" placeholder="(sin número)" autocomplete="off"></label>
     <label class="fila">Dorsal en
       <select id="dorsalSitio">
         <option value="canto" selected>El canto (enfrente del nombre)</option>
@@ -278,45 +303,39 @@
         <option value="detras">Detrás</option>
       </select>
     </label>
-
-    <h2>Elementos <small>(0 = no lleva)</small></h2>
-    <div id="elementos"></div>
-
-    <h2>Variación</h2>
-    <label class="fila">Semilla <input id="semilla" type="number" value="1" min="1"></label>
-  </div>
-
-  <div id="opcionesFicha" hidden>
-    <label class="fila" data-p="moneda marcador" title="Rellena el texto y el dibujo; luego cambia lo que quieras">Idea para empezar
-      <select id="fPlantilla"><option value="">— elegir —</option></select>
-    </label>
-    <label class="fila" title="Cada equipo tiene su animal y su casco">Equipo <select id="fEquipo"></select></label>
-    <label class="fila">Tamaño
-      <select id="fTam">
-        <option value="25">25 mm</option><option value="28.5">28,5 mm</option><option value="32">32 mm</option><option value="40">40 mm</option><option value="50">50 mm</option>
+    </details>
+    <details class="grupo">
+      <summary>Imán, tamaño real y acabado</summary>
+    <label class="fila">Escala de tus figuras
+      <select id="escala" title="Tamaño de una persona en tus miniaturas: con esto se calculan barriles, cajas, ladrillos...">
+        <option value="28">28 mm</option><option value="32" selected>32 mm</option><option value="54">54 mm</option>
       </select>
     </label>
-    <label class="fila" data-p="moneda marcador"><span data-p="moneda">Dibujo de la cara</span><span data-p="marcador">Qué lleva encima</span> <select id="fCara"></select></label>
-    <label class="fila" data-p="mascota">En el pecho
-      <select id="fPecho"><option value="nada">Nada</option><option value="numero">Número</option><option value="escudo">Mi escudo</option></select>
+    <label class="fila">Imán (debajo)
+      <select id="iman">
+        <option value="0">Sin imán</option><option value="5x2" selected>5 × 2 mm</option>
+        <option value="6x2">6 × 2 mm</option><option value="8x3">8 × 3 mm</option>
+      </select>
     </label>
-    <label class="fila"><span data-p="moneda">Texto de la cara</span><span data-p="marcador mascota">Texto de la base</span> <input id="fTexto" maxlength="30" value="MI EQUIPO" placeholder="(sin texto)" autocomplete="off"></label>
-    <label class="fila" data-p="moneda">Dibujo de la cruz <select id="fCruz"></select></label>
-    <label class="fila" data-p="moneda">Texto de la cruz <input id="fTexto2" maxlength="30" value="TEMPORADA 1" placeholder="(sin texto)" autocomplete="off"></label>
-    <label class="fila" id="filaNumero">Número <input id="fNumero" inputmode="numeric" maxlength="3" value="1" autocomplete="off"></label>
-    <div id="escudoFicha" hidden></div>
-    <label class="fila">Borde
-      <select id="fBorde"><option value="liso">Liso</option><option value="cuentas">Con bolitas</option><option value="estriado">Canto estriado</option></select>
+    <label class="fila" title="Vacía por dentro y abierta por debajo. Imprímela inclinada o con soportes">Hueca por debajo (ahorra resina) <input id="hueca" type="checkbox" checked></label>
+    <label class="fila" title="Solo la capa decorada, de 1,2 mm, para pegarla encima de una peana que ya tengas">Solo tapa (para pegar en tu peana) <input id="tapa" type="checkbox"></label>
+    <label class="fila" title="Un taladro donde va el pie, para meter un alambre y que la figura no se despegue. Va en el centro o donde lo marques con «Marcar sitio» → «Agujero para el pie»">Agujero para fijar la figura
+      <select id="agujero">
+        <option value="" selected>Sin agujero</option>
+        <option value="1">Alambre de 1 mm</option><option value="1.5">Alambre de 1,5 mm</option><option value="2">Alambre de 2 mm</option>
+      </select>
     </label>
-    <label class="fila">Letra <select id="fLetra"></select></label>
-  </div>
+    <label class="fila">Detalle
+      <select id="detalle">
+        <option value="normal" selected>Normal (rápido)</option><option value="alto">Alto (más lento)</option>
+      </select>
+    </label>
 
-  <div class="botones">
-    <button id="otra" title="Misma receta, distinto reparto">🎲 Otra al azar</button>
-    <button id="sorpresa" title="Elige también suelo y elementos">✨ Sorpréndeme</button>
-    <button id="pedir" class="principal" hidden title="Abre WhatsApp con el pedido ya escrito: solo tienes que elegir a quién mandarlo">💬 Pedir por WhatsApp</button>
-    <button id="enviar" class="ancho" hidden title="Copia el pedido con el enlace de tu diseño, para pegarlo en un correo u otro sitio">📋 Copiar el pedido</button>
-  </div>
+    <label class="fila"><span title="Cada número reparte los objetos de una forma">Reparto nº</span> <input id="semilla" type="number" value="1" min="1"></label>
+    </details>
+
+  </details>
+
   <div class="info" id="info"></div>
 
   <h2 id="precioTitulo">Precio orientativo <small>(entrega en mano)</small></h2>
@@ -329,6 +348,8 @@
   <div class="info">El precio definitivo te lo confirmo al hacer el pedido. Las peanas van sin pintar y sin la miniatura.</div>
 
 
+  <details class="grupo suelto">
+  <summary>💾 Guardar o compartir este diseño</summary>
   <h2>Mis recetas <small>(se guardan en este navegador)</small></h2>
   <div class="linea">
     <input id="recetaNombre" placeholder="Nombre de la receta" maxlength="60">
@@ -345,6 +366,8 @@
     <button id="compartir" title="Un enlace a la web pública con todas tus opciones: quien lo abra verá esta misma peana">🔗 Copiar enlace</button>
     <input id="enlace" readonly aria-label="Enlace al diseño" placeholder="(pulsa el botón)">
   </div>
+  <button id="enviar" class="ancho" hidden title="Copia el pedido con el enlace de tu diseño, para pegarlo en un correo u otro sitio">📋 Copiar el pedido</button>
+  </details>
 
   <p class="autoria">© 2026 Croquet World Studios. Prohibido copiar o reutilizar este programa sin permiso.
     Las letras y las piezas de placas de otros autores conservan su propia licencia.</p>
@@ -365,14 +388,19 @@
     <div class="marcaInfo" id="marcaInfo"></div>
   </div>
   <button id="voltear" hidden title="Dar la vuelta a la moneda">🔄 Ver la otra cara</button>
-  <button id="precioBarra" title="Ver el detalle y elegir cuántas">
-    <span><small>Precio orientativo</small><span id="barraCuantas"></span></span>
-    <strong id="barraTotal"></strong>
-  </button>
+  <div id="barra">
+    <button id="precioBarra" title="Ver el detalle y elegir cuántas">
+      <span><small>Precio orientativo</small><span id="barraCuantas"></span></span>
+      <strong id="barraTotal"></strong>
+    </button>
+    <button id="pedir" class="principal" hidden title="Abre WhatsApp con el pedido ya escrito: solo tienes que elegir a quién mandarlo">💬 Pedir</button>
+  </div>
   <div class="aviso" id="aviso"><span>Cargando…</span></div>
 </main>
 
 <!-- El generador está repartido en varios archivos (cada uno con su parte) -->
+<script src="js/catalogo.js"></script>
+<script src="js/galeria.js"></script>
 <script src="js/azar.js"></script>
 <script src="js/base.js"></script>
 <script src="js/suelo.js"></script>

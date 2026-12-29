@@ -37,8 +37,7 @@ function ponerFicha(o) {
 function aplicarPieza() {
   const ficha = pieza !== 'peana', op = leerFicha();
   for (const b of document.querySelectorAll('#piezas button')) b.classList.toggle('activo', b.dataset.p === pieza);
-  $('opciones').hidden = $('generos').hidden = $('otra').hidden = ficha;
-  document.querySelector('.marcar').hidden = ficha;
+  $('opciones').hidden = $('mas').hidden = $('generos').hidden = $('otra').hidden = ficha;
   $('opcionesFicha').hidden = !ficha;
   if (ficha && marcando) modoMarcar(false);
   for (const el of document.querySelectorAll('#opcionesFicha [data-p]')) el.hidden = !el.dataset.p.split(' ').includes(pieza);
@@ -50,6 +49,8 @@ function aplicarPieza() {
   const conEscudo = fichaUsaEscudo({ ...op, pieza });
   (ficha ? $('escudoFicha') : $('escudoPeana')).appendChild($('escudoBloque'));
   $('escudoFicha').hidden = !conEscudo;
+  verMarcar();
+  pintarGaleria();
 }
 function prepararFichas() {
   // al abrir, como vienen de fábrica (el navegador a veces recuerda lo de la última vez)
