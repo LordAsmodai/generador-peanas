@@ -58,6 +58,10 @@ const ELEMENTOS = [
   ['surcos',     'Surcos de placaje', 0],
   ['huellas',    'Huellas de botas',  0],
 ];
+// Lo que lleva partes finas y conviene tratar con cuidado (sale como aviso debajo del diseño)
+const FRAGILES = { hierba: 'la hierba', alambre: 'el alambre', armas: 'las armas', cadenas: 'las cadenas', casco: 'los barrotes del casco', cepo: 'el cepo', banderin: 'el banderín' };
+const fragilesDe = (op) => Object.keys(FRAGILES).filter((id) => op.elementos?.[id] > 0 || (op.marcas || []).some((m) => m.tipo === id)
+  || (id === 'hierba' && (op.suelo === 'cesped' || (op.zona !== 'no' && op.suelo2 === 'cesped')))).map((id) => FRAGILES[id]);
 
 // Atajos: cada ambiente pone suelo, textura y elementos de golpe
 const AMBIENTES = {

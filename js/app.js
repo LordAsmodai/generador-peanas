@@ -555,6 +555,8 @@ function pedirPeana() {
       const sinSitio = avisos.filter(a => NOMBRES_AVISO[a]);
       if (sinSitio.length) lineas.push(`ℹ️ No caben ${sinSitio.map(a => NOMBRES_AVISO[a]).join(' ni ')} a escala real en una peana de ${enMm(medida(op))}`);
       for (const a of avisos) if (OTROS_AVISOS[a]) lineas.push('ℹ️ ' + OTROS_AVISOS[a]);
+      const finas = esFicha(op) || op.placa === 'suelta' ? [] : fragilesDe(op);
+      if (finas.length) lineas.push(`🪶 Partes finas: ${finas.join(', ').replace(/, ([^,]*)$/, ' y $1')}. ${window.TALLER ? 'Cuidado al quitar los soportes y al lavarla' : 'Coge la peana por la base'}`);
       if (op.placa === 'suelta' && !esFicha(op)) lineas.push('Placa suelta: la cara de dentro encaja en el lateral de una peana de ' + enMm(medida(op)));
       lineas.push(`Alto total: ${(caja.max[2] - caja.min[2]).toFixed(1).replace('.', ',')} mm`);
       if (window.TALLER) lineas.push(`Resina aprox.: <b>${vol.toFixed(1)} ml</b>`,          // esto solo le sirve a quien imprime

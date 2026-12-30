@@ -9,7 +9,7 @@
 function pincho(c, p, n, alto, radio) {
   const l = Math.hypot(...n) || 1, [x, y, z] = n.map(v => v / l);
   const incl = Math.acos(Math.max(-1, Math.min(1, z))) * 180 / Math.PI, giro = Math.atan2(y, x) * 180 / Math.PI;
-  return c.M.cylinder(alto + radio, radio, Math.min(0.08, radio * 0.25), 12).translate([0, 0, -radio])
+  return c.M.cylinder(alto + radio, radio, Math.min(0.3, radio * 0.3), 12).translate([0, 0, -radio])
     .rotate([0, incl, giro]).translate(p);
 }
 // Una "cápsula": barra con las puntas redondas, de a a b

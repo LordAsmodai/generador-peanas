@@ -45,7 +45,7 @@ function pasoCadenas(c) {
   const estadio = (largo, ancho) => CS.square([largo - ancho, ancho], true)
     .add(CS.circle(ancho / 2, 20).translate([-(largo - ancho) / 2, 0])).add(CS.circle(ancho / 2, 20).translate([(largo - ancho) / 2, 0]));
   for (let i = 0, n = cuantos(c, N.cadenas); i < n; i++) {
-    const L = Math.max(2.4, 0.13 * mm), W = L * 0.58, t = Math.max(0.32, L * 0.13);
+    const L = Math.max(2.4, 0.13 * mm), W = L * 0.58, t = Math.max(0.37, L * 0.13);
     const eslabon = M.extrude(estadio(L, W).subtract(estadio(L - 2 * t, W - 2 * t)), t * 2, 0, 0, 1).translate([0, 0, -t]);
     const paso = L - 2 * t, piezas = [];
     let x = 0, y = 0, ang = 0;

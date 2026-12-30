@@ -39,8 +39,8 @@ function pasoPared(c) {
     const r = ri - inclin * t * t * env(a) - 0.15;
     const largo = entre(1.2, 2.8) * ks, g = entre(0.35, 0.55) * ks;
     const [x, y] = c.enBorde(a, r);
-    poner('pared', M.cylinder(largo + 0.8, 0.02, g, 10).translate([x, y, hz - largo]));
-    poner('pared', M.sphere(g * 0.45, 8).translate([x, y, hz - largo + 0.15]));
+    poner('pared', M.cylinder(largo + 0.8, 0.2, Math.max(0.35, g), 10).translate([x, y, hz - largo]));
+    poner('pared', M.sphere(Math.max(0.27, g * 0.45), 8).translate([x, y, hz - largo + 0.15]));
   }
 }
 

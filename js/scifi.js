@@ -87,7 +87,7 @@ function pasoAlambre(c) {
   const { M, N, Rt, mm, op } = c;
   const n = Math.min(N.alambre, op.tamano <= 40 ? 1 : 2);
   for (let i = 0; i < n; i++) {
-    const Rc = Math.max(1.6, 0.11 * mm), r = 0.2, paso = Math.max(1.6, Rc * 1.05);
+    const Rc = Math.max(1.6, 0.11 * mm), r = 0.35, paso = Math.max(2, Rc * 1.3);
     // sitio: tumbado a lo largo del borde, entero dentro de la peana y (con escalones) todo a la misma altura
     let ang, cx, cy, largo, d;
     for (let intento = 0; intento < 14; intento++) {
@@ -121,12 +121,12 @@ function pasoAlambre(c) {
     for (let k = 3; k < pts.length - 1; k += 4) {
       const [x, y, z] = pts[k], [x2, y2, z2] = pts[k + 1];
       const dir = [y2 - y, -(x2 - x), z2 - z];
-      tramos.push(pincho(c, [x, y, z], dir, 0.55, 0.16), pincho(c, [x, y, z], dir.map(v => -v), 0.55, 0.16));
+      tramos.push(pincho(c, [x, y, z], dir, 0.75, 0.32), pincho(c, [x, y, z], dir.map(v => -v), 0.75, 0.32));
     }
     // dos estacas que lo sujetan
     for (const s of [-0.42, 0.42]) {
       const x = cx + tx * s * largo, y = cy + ty * s * largo;
-      if (Math.hypot(x, y) < Rt - 0.5) tramos.push(M.cylinder(Rc * 2.4, 0.32, 0.25, 8).translate([x, y, c.H - 0.3]));
+      if (Math.hypot(x, y) < Rt - 0.5) tramos.push(M.cylinder(Rc * 2.4, 0.42, 0.38, 8).translate([x, y, c.H - 0.3]));
     }
     c.ponerJuntas(tramos.map(m => ['metal', m]), [cx, cy]);
   }

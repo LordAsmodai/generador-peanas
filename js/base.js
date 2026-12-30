@@ -32,7 +32,8 @@ function crearContexto(op, wasm) {
   c.mm = op.escala / 1.8;
   c.fino = op.detalle === 'alto' ? 0.28 : 0.45;
   // con textura hacen falta triángulos más pequeños para que el relieve se note
-  c.finoTex = op.textura === 'lisa' ? c.fino : (op.detalle === 'alto' ? 0.15 : 0.22);
+  // (en las ovaladas de 90 mm o más, un pelín más grandes: si no, tardan mucho y el archivo pesa el doble)
+  c.finoTex = op.textura === 'lisa' ? c.fino : (op.detalle === 'alto' ? 0.15 : c.Req > 30 ? 0.28 : 0.22);
   c.N = new Proxy(op.elementos || {}, { get: (o, k) => o[k] | 0 });   // lo que no está, vale 0
   c.avisos = [];                                 // cosas que no han cabido, para decírselo al usuario
   // Barriles, cajas y cofres a escala real ocupan mucho: cuántos caben sin quitarle sitio a la figura
@@ -267,12 +268,16 @@ function crearContexto(op, wasm) {
     return pie.add(sombrero.translate([0, 0, alto - rc * 0.12]));        // (y el pie entra en el sombrero: no se separan)
   };
   // Una mata de hierba: hojas en punta que salen del mismo sitio.
-  // Pensadas para resina: 0,6 mm de grueso abajo y 0,2 mm en la punta, poco inclinadas.
+  // Pensadas para resina: cuanto más larga, más gruesa (de 0,65 a 0,85 mm abajo y 0,4 mm casi arriba), con la
+  // puntita afilada y poco inclinadas. Se comprueba con pruebas/grosor.js
   c.mata = (largo) => {
     const hojas = [];
-    for (let i = 0, n = entero(4, 7); i < n; i++)
-      hojas.push(M.cylinder(largo * entre(0.65, 1.1) + 0.4, 0.3, 0.1, 6)
+    const r = Math.min(0.43, 0.27 + largo * 0.04);
+    for (let i = 0, n = entero(4, 7); i < n; i++) {
+      const l = largo * entre(0.65, 1.1) + 0.4;
+      hojas.push(M.cylinder(l, r, 0.2, 6).add(M.cylinder(0.45, 0.2, 0.03, 6).translate([0, 0, l]))
         .rotate([entre(4, 26), 0, entre(0, 360)]).translate([entre(-0.45, 0.45), entre(-0.45, 0.45), -0.4]));
+    }
     return M.union(hojas);
   };
   // Un ladrillo con las aristas biseladas: pegado a sus vecinos, deja la junta marcada por fuera

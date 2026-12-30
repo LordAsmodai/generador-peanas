@@ -77,7 +77,7 @@ function puno(c) {
 
 // Cepo abierto: dos mandíbulas con dientes, el plato que lo dispara, los muelles y un trozo de cadena
 function cepo(c) {
-  const { M, mm } = c, R = Math.max(2.7, 0.17 * mm), t = Math.max(0.3 / R, 0.09);
+  const { M, mm } = c, R = Math.max(2.7, 0.17 * mm), t = Math.max(0.37 / R, 0.09);
   const metal = [], hueso = [], ab = entre(26, 40);
   for (const s of [-1, 1]) {
     const arco = [], dientes = [];

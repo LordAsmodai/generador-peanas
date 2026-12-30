@@ -10,8 +10,9 @@
 // vacía por dentro y abierta por la cara y por abajo. Devuelve las piezas y las herramientas
 function casqueteBase(c, R) {
   const { M, CS } = c;
-  const k = { c, M, CS, R, t: Math.max(0.27 / R, 0.08), casco: [], metal: [], hueso: [] };
-  k.bola = (r, p, n = 16) => M.sphere(r, n).translate(p);
+  const k = { c, M, CS, R, t: Math.max(0.4 / R, 0.085), casco: [], metal: [], hueso: [] };
+  const min = 0.25 / R;                                              // ninguna punta baja de 0,5 mm de grueso
+  k.bola = (r, p, n = 16) => M.sphere(Math.max(r, min), n).translate(p);
   // un tubo que pasa por varios puntos; el grosor va de r0 a r1
   k.tubo = (pts, r0, r1 = r0) => M.union(pts.slice(1).map((p, i) =>
     M.hull([k.bola(r0 + (r1 - r0) * i / (pts.length - 1), pts[i]), k.bola(r0 + (r1 - r0) * (i + 1) / (pts.length - 1), p)])));

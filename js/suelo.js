@@ -204,6 +204,8 @@ function pasoSuelo(c) {
       if (poli) celdas.push({ p, poli });
     }
   }
+  const dentro = c.contorno(1, 96);
+  let flor = null;                                  // la flor de lis de las baldosas: se dibuja una vez y se copia
   for (const { p, poli, tabla, hex } of celdas) {
     // ¿la celda toca el círculo de la peana?
     const xs = poli.map(q => q[0]), ys = poli.map(q => q[1]);
@@ -216,6 +218,8 @@ function pasoSuelo(c) {
     const h = entre(T.alto[0], T.alto[1]);
     const ix = entre(-T.inclina, T.inclina), iy = entre(-T.inclina, T.inclina);
     const vetaO = entre(0, 10);            // cada tabla con sus vetas
+    // en las ovaladas, muchas caen enteras fuera: no se hacen (el azar ya está gastado: las demás salen igual)
+    if (cs.intersect(dentro).isEmpty()) continue;
     const contorno = op.desgaste ? cs.toPolygons() : null;
     const escalaArriba = op.desgaste ? 0.97 : 0.92;
     const losa = M.extrude(cs.translate([-p[0], -p[1]]), h + E, 0, 0, escalaArriba)
@@ -240,16 +244,16 @@ function pasoSuelo(c) {
           v[1] += 0.22 * ruido(v[0] * 0.9, v[1] * 0.9, 6, semR + 79);
         }
       });
-    poner(tipoSuelo, losa);
+    poner(tipoSuelo, losa.trimByPlane([0, 0, 1], H - E / 2));       // (por debajo va dentro de la peana: ahí no hacen falta triángulos)
     // (en una baldosa partida en trozos, no: cada trozo puede subir a un escalón distinto)
     if (hex && op.florBaldosas && cs.area() > hex * hex * 1.4 && cs.decompose().length === 1) {
       // flor de lis en relieve en el centro de la baldosa (imperial.js); sube con ella si hay escalón
       const fl = florDeLis(c, hex * 1.25), b = fl.bounds();
-      const f = fl.translate([p[0], p[1] - (b.max[1] - b.min[1]) / 2]).intersect(cs.offset(-0.4));
+      const yFlor = p[1] - (b.max[1] - b.min[1]) / 2, f = fl.translate([p[0], yFlor]).intersect(cs.offset(-0.4)), entera = f.area() > fl.area() * 0.9999;
       if (!f.isEmpty()) {
         const bb = losa.boundingBox();
         const sube = c.alt && c.elevarSuelo ? c.alt((bb.min[0] + bb.max[0]) / 2, (bb.min[1] + bb.max[1]) / 2) || 0 : 0;
-        c.ponerFijo('flor_suelo', relieveFlor(c, f, 0.5).translate([0, 0, H + h - 0.2 + sube]));
+        c.ponerFijo('flor_suelo', (entera ? (flor ??= relieveFlor(c, fl.simplify(0.005), 0.5)).translate([p[0], yFlor, 0]) : relieveFlor(c, f.simplify(0.005), 0.5)).translate([0, 0, H + h - 0.2 + sube]));
       }
     }
     if (tabla) {                            // dos clavos en cada punta de la tabla

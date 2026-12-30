@@ -277,7 +277,7 @@ function pasoArmas(c) {
     const [x, y] = c.enBorde(ang, dist);
     const tipo = azar();
     if (tipo < 0.5) {                                      // espada
-      const L = 0.75 * mm, w = Math.max(1, 0.06 * mm), t = Math.max(0.5, 0.015 * mm), enterrada = 0.18 * mm;
+      const L = 0.75 * mm, w = Math.max(1, 0.06 * mm), t = Math.max(0.7, 0.02 * mm), enterrada = 0.18 * mm;
       const hoja = M.hull([M.cube([w, t, L * 0.85], true).translate([0, 0, L * 0.425]), M.cube([0.2, t * 0.6, 0.1], true).translate([0, 0, -0.05])])
         .translate([0, 0, -enterrada]);
       const guarda = M.cube([0.22 * mm, Math.max(0.7, 0.04 * mm), Math.max(0.7, 0.04 * mm)], true).translate([0, 0, L * 0.85 - enterrada]);
