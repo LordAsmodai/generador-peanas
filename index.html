@@ -335,6 +335,20 @@
         <option value="1">Alambre de 1 mm</option><option value="1.5">Alambre de 1,5 mm</option><option value="2">Alambre de 2 mm</option>
       </select>
     </label>
+    <label class="fila" title="Las figuras antiguas de metal llevan debajo una barra que va de pie a pie. Esto abre en la peana la ranura donde se mete. Mide la barra con una regla: largo y grosor">Ranura para figuras antiguas de metal
+      <select id="ranura">
+        <option value="" selected>Sin ranura</option>
+        <option value="20x2">Barra normal (20 × 2 mm)</option><option value="20x1.5">Barra fina (20 × 1,5 mm)</option>
+        <option value="25x2">Barra larga (25 × 2 mm)</option><option value="medida">A la medida de mi barra…</option>
+      </select>
+    </label>
+    <label class="fila" hidden>Largo de la barra (mm) <input id="ranuraL" type="number" min="5" max="80" step="0.5" value="20"></label>
+    <label class="fila" hidden>Grosor de la barra (mm) <input id="ranuraG" type="number" min="0.8" max="5" step="0.1" value="2"></label>
+    <label class="fila" hidden title="Sale en el centro. Para ponerla en otro punto: «Marcar sitio» → «Ranura para la barra»">Dirección de la ranura
+      <select id="ranuraGiro">
+        <option value="0" selected>De lado a lado</option><option value="45">En diagonal ⟋</option><option value="-45">En diagonal ⟍</option><option value="90">De delante a atrás</option>
+      </select>
+    </label>
     <label class="fila">Detalle
       <select id="detalle">
         <option value="normal" selected>Normal (rápido)</option><option value="alto">Alto (más lento)</option>

@@ -41,7 +41,8 @@ function crearContexto(op, wasm) {
   // Sitio para la figura: un círculo delante del centro donde no se pone nada que estorbe (op.sitio;
   // los diseños de antes no lo llevan y salen como salían). Lo alto se va al fondo y a los lados
   const rs = Math.min(0.5 * c.Req, 0.6 * c.ty);
-  c.sitio = op.sitio ? { x: 0, y: -(c.ty - rs) * (op.tamano <= 34 ? 0.85 : op.tamano <= 42 ? 0.6 : 0.4), r: rs } : null;
+  // (con ranura, justo en el centro, como en las peanas antiguas)
+  c.sitio = op.sitio ? { x: 0, y: op.ranura ? 0 : -(c.ty - rs) * (op.tamano <= 34 ? 0.85 : op.tamano <= 42 ? 0.6 : 0.4), r: rs } : null;
   c.alt = null;                                  // altura extra del terreno (desniveles)
   c.elevarSuelo = true;
   c.hueco = null;                                // huecos del suelo (charco, rejilla...)
@@ -50,7 +51,7 @@ function crearContexto(op, wasm) {
   const { Rt, semR, finoTex, H } = c;
 
   // ¿cuántos mm quedan entre la figura y algo de radio "radio" puesto en (x, y)? (negativo: estorba)
-  c.libreEn = (x, y, radio) => Math.hypot(x - c.sitio.x, y - c.sitio.y) - radio - c.sitio.r;
+  c.libreEn = (x, y, radio) => Math.min(Math.hypot(x - c.sitio.x, y - c.sitio.y) - radio - c.sitio.r, ranuraDe(c) ? lejosDeRanura(ranuraDe(c), x, y) - radio - 1 : 1e9);
   // lo mismo según el ángulo, para tomarHueco (sin sitio reservado no hace falta)
   c.lejos = (dist, radio) => c.sitio && ((ang) => c.libreEn(...c.enBorde(ang, dist), radio));
   // cosas menudas (piedras, matas, huesos...) que han caído donde va la figura y levantan más de 1 mm: no se ponen
@@ -58,6 +59,7 @@ function crearContexto(op, wasm) {
     if (!c.sitio) return false;
     const b = m.boundingBox(), { x, y, r } = c.sitio;
     if (b.max[2] < H + c.altoSuelo + 1 || Math.hypot(b.max[0] - b.min[0], b.max[1] - b.min[1]) > 5.5) return false;
+    if (ranuraDe(c) && lejosDeRanura(ranuraDe(c), (b.min[0] + b.max[0]) / 2, (b.min[1] + b.max[1]) / 2) < 2) return true;
     return Math.hypot(Math.max(b.min[0] - x, 0, x - b.max[0]), Math.max(b.min[1] - y, 0, y - b.max[1])) < r;
   };
   // Cada pieza se guarda con su "tipo" para poder pintarla en la vista pintada.
@@ -285,6 +287,36 @@ function crearContexto(op, wasm) {
   return c;
 }
 
+// Ranura para las figuras antiguas de metal, que llevan una barra de pie a pie (op.ranura = "20x2": largo × grueso
+// de la barra, en mm; op.ranuraGiro, en grados). Va donde se marque o, si no, en el centro (en un desnivel, donde va la
+// figura); si no cabe ahí, se acerca al centro lo justo. Con 0,3 mm de holgura a lo largo y 0,25 a lo ancho.
+function ranuraDe(c) {
+  const { op } = c;
+  if (!op.ranura) return null;
+  const marca = (op.marcas || []).find(m => m.tipo === 'ranura'), en = marca || c.sitio || { x: 0, y: 0 }, llave = en.x + ' ' + en.y;
+  if (c.ranuraLista?.llave === llave) return c.ranuraLista;
+  const [pide, grueso] = op.ranura.split('x').map(Number), giro = Number(op.ranuraGiro) || 0, t = giro * Math.PI / 180, W = grueso + 0.25;
+  const cabe = (f, L) => [[1, 1], [1, -1], [-1, 1], [-1, -1]].every(([a, b]) => { const u = a * L / 2, v = b * W / 2; return !c.fueraDe(en.x * f + u * Math.cos(t) - v * Math.sin(t), en.y * f + u * Math.sin(t) + v * Math.cos(t), -0.6); });
+  let L = pide + 0.3, f = 1;
+  for (; L > 4; L -= 0.5) { f = 1; while (f > 0 && !cabe(f, L)) f = Math.max(0, f - 0.05); if (cabe(f, L)) break; }
+  if (L < pide) c.avisos.push('ranura-larga');
+  return c.ranuraLista = { llave, x: en.x * f, y: en.y * f, L, W, giro, t };
+}
+// distancia de un punto a la línea de la ranura (contada desde su borde)
+function lejosDeRanura({ x, y, L, W, t }, px, py) {
+  const dx = px - x, dy = py - y, u = dx * Math.cos(t) + dy * Math.sin(t), v = dy * Math.cos(t) - dx * Math.sin(t);
+  return Math.hypot(Math.max(0, Math.abs(u) - L / 2), Math.max(0, Math.abs(v) - W / 2));
+}
+// El imán va en el centro; si la ranura lo pisa, se aparta de lado lo justo (y si no cabe, no se pone)
+function sitioIman(c, ra) {
+  if (!c.imD) return null;
+  if (!ra) return [0, 0];
+  const falta = c.imD / 2 + 0.15 + 1.2 - lejosDeRanura(ra, 0, 0), n = [-Math.sin(ra.t), Math.cos(ra.t)], lado = -(ra.x * n[0] + ra.y * n[1]) >= 0 ? 1 : -1;
+  if (falta <= 0) return [0, 0];
+  for (let d = 0; d < c.Rb; d += 0.1) { const p = [n[0] * d * lado, n[1] * d * lado]; if (lejosDeRanura(ra, ...p) >= c.imD / 2 + 1.35) { if (!c.fueraDe(...p, -c.imD / 2 - 0.6)) return p; break; } }
+  c.avisos.push('ranura-iman'); return null;
+}
+
 // =====================================================================
 //  Generar: prepara todo, llama a cada paso en orden y monta la pieza
 // =====================================================================
@@ -321,7 +353,9 @@ function generarLista(op, wasm) {
 }
 
 function montar(c) {
-  const { M, CS, op, H, Rb, Rt, imD, imG } = c;
+  const { M, CS, op, H, Rb, Rt, imD, imG } = c, ra = ranuraDe(c), im = sitioIman(c, ra);
+  // un bloque recto con la forma de la ranura, "g" mm más grande por cada lado
+  const enRanura = (g, z0, alto) => M.cube([ra.L + 2 * g, ra.W + 2 * g, alto], true).rotate([0, 0, ra.giro]).translate([ra.x, ra.y, z0 + alto / 2]);
   // Cada tipo se marca con un número interno; así luego se sabe de qué color pintar cada triángulo
   const tipoDe = {};
   const marcar = (m, tipo) => { const o = m.asOriginal(); tipoDe[o.originalID()] = tipo; return o; };
@@ -342,7 +376,8 @@ function montar(c) {
       const techo = 1.2, pared = 1.6, hi = H - techo;
       const bx = c.ax - pared, by = c.ay - pared, baja = 1.5 * hi / H;   // a la altura hi, el lateral ya ha entrado "baja"
       let dentro = M.extrude(elipse(bx, by, 120), hi + 0.01, 0, 0, [(bx - baja) / bx, (by - baja) / by]).translate([0, 0, -0.01]);
-      if (imD) dentro = dentro.subtract(M.cylinder(H, imD / 2 + 1.3, imD / 2 + 1.3, 48));      // soporte del imán
+      if (im) dentro = dentro.subtract(M.cylinder(H, imD / 2 + 1.3, imD / 2 + 1.3, 48).translate([...im, 0]));      // soporte del imán
+      if (ra) dentro = dentro.subtract(enRanura(1.2, -1, H + 2));                              // paredes de la ranura: sujetan la barra
       if (Rb > 22) for (const a of [0, 60, 120])                                               // nervios en las grandes
         dentro = dentro.subtract(M.cube([Rb * 2, 1.2, H * 2], true).rotate([0, 0, a]));
       cuerpo = cuerpo.subtract(dentro);
@@ -352,7 +387,8 @@ function montar(c) {
   for (const [tipo, lista] of Object.entries(c.grupos)) partes.push(marcar(M.union(lista), tipo).intersect(recorte));
   for (const [tipo, m] of c.fuera) partes.push(marcar(m, tipo));
   let peana = M.union(partes);
-  if (imD) peana = peana.subtract(M.cylinder(imG + 0.3, imD / 2 + 0.15, imD / 2 + 0.15, 48).translate([0, 0, -0.01]));
+  if (im) peana = peana.subtract(M.cylinder(imG + 0.3, imD / 2 + 0.15, imD / 2 + 0.15, 48).translate([...im, -0.01]));
+  if (ra) peana = peana.subtract(marcar(enRanura(0, -1, 90), 'peana'));      // de lado a lado, como en las peanas de entonces
   // Agujero para fijar la figura con un alambre: en el centro o donde se haya marcado.
   // Atraviesa lo que haya encima y baja hasta 0,8 mm del fondo (si hay imán, llega hasta él)
   if (op.agujero) {

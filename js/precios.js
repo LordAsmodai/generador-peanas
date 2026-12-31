@@ -36,7 +36,7 @@ const usaEscudo = (op) => !!op.escudo && op.placa !== 'suelta' && (op.escudoSuel
 function tipoPrecio(op) {
   if (!op.tapa && ((op.placa !== 'no' && op.nombre) || op.dorsal)) return 2;
   if (op.aro !== 'no' && op.aroTexto && op.aroTexto !== INICIALES.aroTexto) return 2;
-  const adornos = Object.values(op.elementos).some(v => v > 0) || op.marcas.some(m => !['agujero', 'lineaV', 'lineaH'].includes(m.tipo));
+  const adornos = Object.values(op.elementos).some(v => v > 0) || op.marcas.some(m => !['agujero', 'ranura', 'lineaV', 'lineaH'].includes(m.tipo));
   return adornos || op.desnivel !== 'no' || op.medallon || op.aro !== 'no' || (op.simbolo && !op.tapa) || usaEscudo(op) ? 1 : 0;
 }
 // Qué se cobra por un diseño: clase 'peana', 'tapa' o 'placa' (la suelta), su tamaño y su tipo

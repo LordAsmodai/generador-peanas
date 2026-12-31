@@ -456,6 +456,16 @@ $('escudoBorrar').onclick = () => {
 try { pintarListaEscudos(localStorage.getItem(CLAVE_NOMBRE_ESCUDO) || ''); } catch { pintarListaEscudos(); }
 pintarEscudo();
 
+// Ranura: "largo x grueso" de la barra. Si no es una de la lista, va en «a la medida»
+function leerRanura() {
+  const v = $('ranura').value, num = (id, a, b, si) => Math.min(b, Math.max(a, Number($(id).value) || si));
+  return { ranura: v === 'medida' ? num('ranuraL', 5, 80, 20) + 'x' + num('ranuraG', 0.8, 5, 2) : v, ranuraGiro: $('ranuraGiro').value };
+}
+function ponerRanura(o) {
+  const v = /^[\d.]+x[\d.]+$/.test(o.ranura || '') ? o.ranura : '', s = $('ranura');
+  s.value = v; if (v && s.value !== v) { s.value = 'medida'; [$('ranuraL').value, $('ranuraG').value] = v.split('x'); }
+  $('ranuraGiro').value = ['45', '-45', '90'].includes(o.ranuraGiro) ? o.ranuraGiro : '0';
+}
 function leerOpciones() {
   const elementos = {};
   for (const [id] of ELEMENTOS) elementos[id] = Number($('e_' + id).value);
@@ -468,7 +478,7 @@ function leerOpciones() {
            desgaste: $('desgaste').checked, desnivel: $('desnivel').value, hueca: $('hueca').checked, tapa: $('tapa').checked,
            placa: $('placa').value, nombre: $('nombre').value.trim(), titulo: $('titulo').value.trim(), estiloPlaca: $('estiloPlaca').value,
            letra: $('letra').value, ladoPlaca: $('ladoPlaca').value, marcas: marcas.map(m => ({ ...m })),
-           dorsal: $('dorsal').value.replace(/\D/g, '').slice(0, 3), dorsalSitio: $('dorsalSitio').value, agujero: $('agujero').value, simbolo: $('simbolo').value,
+           dorsal: $('dorsal').value.replace(/\D/g, '').slice(0, 3), dorsalSitio: $('dorsalSitio').value, agujero: $('agujero').value, ...leerRanura(), simbolo: $('simbolo').value,
            florBaldosas: $('florBaldosas').checked, zona: $('zona').value, zonaFranja: $('zonaFranja').checked, suelo2: $('suelo2').value, franjaTexto: $('franjaTexto').value.trim(),
            lineas: $('lineas').value, cascoModelo: $('cascoModelo').value, cascoAdorno: $('cascoAdorno').value, lineaCampo: $('lineaCampo').value, sitio: $('sitio').checked, cuadros: $('cuadros').checked,
            escudo, escudoSuelo: $('escudoSuelo').checked, medallon: $('medallon').checked, aro: $('aro').value, aroTexto: $('aroTexto').value.trim(),
@@ -486,7 +496,7 @@ function ponerOpciones(o) {
   $('dorsal').value = o.dorsal || ''; $('dorsalSitio').value = o.dorsalSitio || 'canto'; $('agujero').value = o.agujero || ''; $('simbolo').value = o.simbolo || '';
   if (!LETRAS_PLACA[o.letra]) $('letra').value = 'sans';     // una letra que en esta copia no está
   if (o.ovalo) $('tamano').value = o.ovalo;
-  $('iman').value = o.iman || '0';
+  $('iman').value = o.iman || '0'; ponerRanura(o);
   $('zonaFranja').checked = o.zonaFranja !== false;
   for (const id of ['sitio', 'desgaste', 'hueca', 'tapa', 'florBaldosas', 'medallon', 'cuadros', 'escudoSuelo']) $(id).checked = !!o[id];
   if (o.escudo?.f || o.escudo?.capas) { $('escudoLista').value = ''; ponerEscudo(o.escudo); }
@@ -504,6 +514,8 @@ function ponerOpciones(o) {
 // Con "solo tapa" no hay imán ni hueco debajo
 function actualizarBloqueos() {
   $('iman').disabled = $('hueca').disabled = $('tapa').checked;
+  for (const id of ['ranuraL', 'ranuraG']) $(id).closest('label').hidden = $('ranura').value !== 'medida';
+  $('ranuraGiro').closest('label').hidden = !$('ranura').value;
   const conZona = $('zona').value !== 'no';
   $('suelo2').disabled = !conZona;
   $('zonaFranja').disabled = !conZona || $('zona').value === 'manchas';
@@ -526,6 +538,7 @@ const aviso = $('aviso');
 const avisar = (texto) => { const p = document.createElement('div'); p.textContent = 'ℹ️ ' + texto; $('info').appendChild(p); };
 const NOMBRES_AVISO = { barriles: 'todos los barriles', cajas: 'todas las cajas', cofres: 'todos los cofres', bidones: 'todos los bidones', tronco: 'el tronco', pico: 'el pico', lapidas: 'todas las lápidas' };
 const OTROS_AVISOS = {
+  'ranura-larga': 'La barra no cabe entera en esta peana: la ranura sale más corta. Elige una peana más grande.', 'ranura-iman': 'La ranura no deja sitio para el imán: esta peana sale sin su hueco.',
   'destrozos-suelo': 'El cráter, los surcos y las huellas solo se marcan en suelos blandos: elige césped, nieve o roca natural.', 'placa-tapa': 'Con "solo tapa" no se pone la placa con nombre: hazla suelta.', 'sin-nombre': 'Escribe un nombre para la placa.',
   'escudo-falta': 'Para poner tu escudo, elige primero una imagen en «Mi escudo».' };
 let pendiente = null, ocupadoGen = false;
