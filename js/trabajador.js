@@ -6,7 +6,7 @@
 // =====================================================================
 self.window = self;              // algunos archivos guardan cosas en "window" (la página); aquí es él mismo
 importScripts('azar.js', 'base.js', 'suelo.js', 'desnivel.js', 'naturaleza.js', 'objetos.js', 'trampas.js', 'cascos.js', 'hombreras.js', 'partido.js', 'destrozos.js', 'deporte.js', 'imperial.js', 'templo.js', 'fantasia.js', 'exterior.js', 'scifi.js', 'marcas.js', 'escudo.js',
-  'placa.js', '../kit/indice.js', 'placa-kit.js', 'mascotas.js', 'fichas.js', 'pasos.js', '../fuentes/droid-sans-bold.js', '../fuentes/droid-serif-bold.js');
+  'placa.js', '../kit/indice.js', 'placa-kit.js', 'mascotas.js', 'fichas.js', 'motivos.js', 'pasos.js', '../fuentes/droid-sans-bold.js', '../fuentes/droid-serif-bold.js');
 try { importScripts('../fuentes/privadas/indice.js'); } catch {}      // solo existe en las copias privadas
 
 // Aquí no hay etiquetas <script>: las letras y las piezas del kit se cargan con importScripts

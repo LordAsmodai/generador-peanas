@@ -53,6 +53,7 @@ function formaPlana(c, motivo, r) {
   } else if (motivo === 'flor') f = florDeLis(c, 2);
   else if (motivo === 'numero') f = textoPlano(c, String(op.fNumero || '1'), 2, op.fLetra, 2.6)?.cs;
   else if (motivo === 'escudo') { f = formaEscudo(c, 2, 2); if (!f) c.avisos.push('escudo-falta'); }
+  else if (MOTIVOS[motivo]?.[2]) f = MOTIVOS[motivo][2](c);      // los de motivos.js
   if (!f || f.isEmpty()) return null;
   const b = f.bounds(), cx = (b.min[0] + b.max[0]) / 2, cy = (b.min[1] + b.max[1]) / 2;
   let lejos = 0.01;

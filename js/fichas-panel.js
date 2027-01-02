@@ -10,12 +10,23 @@ let pieza = 'peana';
 
 // Ideas para empezar: rellenan el texto y el dibujo (luego se cambia lo que se quiera)
 const PLANTILLAS_FICHA = {
+  soborno: ['Soborno', { fCara: 'bolsa', fTexto: 'SOBORNO', fCruz: 'silbato', fTexto2: 'NO HE VISTO NADA' }],
+  blitz: ['Blitz', { fCara: 'rayo', fTexto: 'BLITZ', fCruz: 'hecho', fTexto2: 'YA USADO' }],
   sorteo: ['Sorteo (cara o cruz)', { fCara: 'mascota', fTexto: 'CARA', fCruz: 'pelota', fTexto2: 'CRUZ' }],
   repetir: ['Repetir tirada', { fCara: 'estrella', fTexto: 'REPETIR TIRADA', fCruz: 'mascota', fTexto2: 'MI EQUIPO' }],
   turno: ['Turno', { fCara: 'numero', fTexto: 'TURNO', fNumero: '1', fCruz: 'mascota', fTexto2: 'MI EQUIPO' }],
   tanto: ['Tanto', { fCara: 'trofeo', fTexto: 'TOUCHDOWN', fCruz: 'mascota', fTexto2: 'MI EQUIPO' }],
+  placaje: ['Placaje', { fCara: 'puno', fTexto: 'PLACAJE', fCruz: 'mareo', fTexto2: 'AL SUELO' }],
+  pase: ['Pase', { fCara: 'pase', fTexto: 'PASE', fCruz: 'hecho', fTexto2: 'YA USADO' }],
+  entrega: ['Entrega en mano', { fCara: 'entrega', fTexto: 'ENTREGA EN MANO', fCruz: 'hecho', fTexto2: 'YA USADO' }],
+  falta: ['Falta', { fCara: 'bota', fTexto: 'FALTA', fCruz: 'hecho', fTexto2: 'YA USADO' }],
+  aturdido: ['Aturdido', { fCara: 'mareo', fTexto: 'ATURDIDO', fCruz: 'noqueado', fTexto2: 'INCONSCIENTE' }],
   herido: ['Herido', { fCara: 'calavera', fTexto: 'HERIDO', fCruz: 'botiquin', fTexto2: 'MÉDICO' }],
   expulsado: ['Expulsado', { fCara: 'silbato', fTexto: 'EXPULSADO', fCruz: 'bomba', fTexto2: 'JUEGO SUCIO' }],
+  medico: ['Médico', { fCara: 'botiquin', fTexto: 'MÉDICO', fCruz: 'hecho', fTexto2: 'YA USADO' }],
+  mago: ['Mago', { fCara: 'mago', fTexto: 'MAGO', fCruz: 'fuego', fTexto2: 'HECHIZO' }],
+  cerveza: ['Cerveza', { fCara: 'jarra', fTexto: 'CERVEZA', fCruz: 'barril', fTexto2: 'OTRA RONDA' }],
+  clima: ['Clima', { fCara: 'sol', fTexto: 'SOL', fCruz: 'lluvia', fTexto2: 'LLUVIA' }],
   capitan: ['Capitán', { fCara: 'corona', fTexto: 'CAPITÁN', fCruz: 'escudo', fTexto2: 'MI EQUIPO' }],
 };
 
